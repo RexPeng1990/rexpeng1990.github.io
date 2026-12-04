@@ -1,0 +1,352 @@
+---
+// Component Check Tool 介面重建：選單、查詢／功能區塊、結果分頁與欄位、右鍵選單、
+// 下載對話框的版面和文字照原專案的主程式。
+// 示範資料皆為虛構；伺服器查詢與下載的做法
+// 沒有搬過來，元件編號 DEMO-xxxx 與結果都是假的。
+import DemoFrame from './DemoFrame.astro';
+import type { Lang } from '../../data/site';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+
+const text = {
+  zh: {
+    window: 'Component Check Tool v1.0',
+    menuSettings: '設定', menuSettingsItem: '設定...', menuHelp: '說明', menuAbout: '關於',
+    query: ' 查詢 ', single: ' 單隻查詢 ', batch: ' 批量查詢 ', funcs: ' 功能 ',
+    pn: 'PN:', pnPh: '輸入PN或清單編號', queryBtn: '查詢', includeSub: '包含查詢清單內的子元件', path: '路徑:',
+    includeB: '包含 Server B 查詢', download: '下載', dlFolder: '下載資料夾', pickDownload: '自選批量下載', listFile: '清單檔案產生', stop: '終止',
+    results: '查詢結果', cols: { no: '#', pn: 'PN', server: 'Server', status: 'Status', rev: 'Revision', eol: 'EOL Info', msg: 'Details', action: '下載狀態' },
+    ready: 'Ready', dev: 'Developer: RexPeng', querying: '查詢中... ({i}/{n})', queryDone: '查詢完成：{n} 筆', downloading: '下載中... ({i}/{n})', dlDone: '下載完成',
+    act: { none: '', ok: '✅ 已下載', skip: '⏭ 已跳過', fail: '❌ 失敗', na: '—' },
+    copy: '📋 複製 PN', copied: '已複製：{pn}', checkAll: '全部勾選', checkRow: '勾選第 {n} 列',
+    ok: '確定', cancel: '取消', yes: '是', no: '否', warnTitle: '警告', inputErr: '輸入錯誤', needPn: '請先輸入要查詢的 PN', notSelected: '未選擇元件', needSel: '請先選擇要下載的元件',
+    noDownloadable: '沒有找到任何可下載的元件', busy: '處理中', busyMsg: '目前有查詢正在進行，請等待完成', stopped: '終止', stoppedMsg: '查詢和下載操作已終止',
+    exists: '⚠️ 檔案已存在', existsMsg: '{name}\n\n請選擇如何處理：', overwrite: '覆蓋', skip: '跳過', overwriteAll: '全部覆蓋', skipAll: '全部跳過',
+    dlSummaryTitle: '📊 批次下載完成', dlSummary: '成功：{ok}　跳過：{skip}　失敗：{fail}\n\n下載資料夾：{dir}', openFolder: '（示範）會開啟下載資料夾：{dir}',
+    listDone: '已產生清單檔案：\n{p}', needResult: '請先查詢元件',
+    settingsTitle: '設定', scanPath: '掃描路徑', dlPath: '下載資料夾', save: '儲存', savedMsg: '設定已成功儲存！', saveTitle: '設定儲存',
+    aboutTitle: '關於', about: 'Component Check Tool v1.0\n\n查詢元件狀態、檢查 EOL、批量下載。\n\nDeveloper: RexPeng',
+    status: { ok: 'Released', soon: 'EOL soon', eol: 'EOL', nf: 'Not Found' },
+    eolLeft: '{d}（剩 {n} 天）', eolPast: '{d}（已過期）', msgs: { ok: '狀態正常', soon: '即將到期，請留意', eol: '已過 EOL 日期', nf: '伺服器上找不到此元件', sub: '清單 {l} 的子元件' },
+  },
+  en: {
+    window: 'Component Check Tool v1.0',
+    menuSettings: 'Settings', menuSettingsItem: 'Settings...', menuHelp: 'Help', menuAbout: 'About',
+    query: ' Query ', single: ' Single ', batch: ' Batch ', funcs: ' Actions ',
+    pn: 'PN:', pnPh: 'Enter a PN or list ID', queryBtn: 'Query', includeSub: 'Include components inside a list', path: 'Path:',
+    includeB: 'Also query Server B', download: 'Download', dlFolder: 'Download folder', pickDownload: 'Pick and batch download', listFile: 'Make list file', stop: 'Stop',
+    results: 'Results', cols: { no: '#', pn: 'PN', server: 'Server', status: 'Status', rev: 'Revision', eol: 'EOL Info', msg: 'Details', action: 'Download' },
+    ready: 'Ready', dev: 'Developer: RexPeng', querying: 'Querying... ({i}/{n})', queryDone: 'Query finished: {n} rows', downloading: 'Downloading... ({i}/{n})', dlDone: 'Download finished',
+    act: { none: '', ok: '✅ Downloaded', skip: '⏭ Skipped', fail: '❌ Failed', na: '—' },
+    copy: '📋 Copy PN', copied: 'Copied: {pn}', checkAll: 'Check all rows', checkRow: 'Check row {n}',
+    ok: 'OK', cancel: 'Cancel', yes: 'Yes', no: 'No', warnTitle: 'Warning', inputErr: 'Input error', needPn: 'Enter a PN to query first', notSelected: 'Nothing selected', needSel: 'Select the components to download first',
+    noDownloadable: 'No downloadable components found', busy: 'Busy', busyMsg: 'A query is running. Wait for it to finish', stopped: 'Stopped', stoppedMsg: 'Query and download stopped',
+    exists: '⚠️ File already exists', existsMsg: '{name}\n\nWhat should happen?', overwrite: 'Overwrite', skip: 'Skip', overwriteAll: 'Overwrite all', skipAll: 'Skip all',
+    dlSummaryTitle: '📊 Batch download finished', dlSummary: 'Succeeded: {ok}   Skipped: {skip}   Failed: {fail}\n\nFolder: {dir}', openFolder: '(Demo) Would open the download folder: {dir}',
+    listDone: 'List file created:\n{p}', needResult: 'Query some components first',
+    settingsTitle: 'Settings', scanPath: 'Scan path', dlPath: 'Download folder', save: 'Save', savedMsg: 'Settings saved!', saveTitle: 'Settings',
+    aboutTitle: 'About', about: 'Component Check Tool v1.0\n\nChecks component status and EOL dates, and downloads in batches.\n\nDeveloper: RexPeng',
+    status: { ok: 'Released', soon: 'EOL soon', eol: 'EOL', nf: 'Not Found' },
+    eolLeft: '{d} ({n} days left)', eolPast: '{d} (expired)', msgs: { ok: 'Status normal', soon: 'Expiring soon', eol: 'Past the EOL date', nf: 'Not found on the server', sub: 'Inside list {l}' },
+  },
+}[lang];
+const c = text.cols;
+---
+<DemoFrame name="component" title={text.window} lang={lang} t={text} bare>
+  <div class="tkw cc">
+    <div class="cc-menu">
+      <div class="cc-mi"><button type="button" data-menu="set">{text.menuSettings}</button><div class="cc-drop" data-drop="set" hidden><button type="button" data-q="openSettings">{text.menuSettingsItem}</button></div></div>
+      <div class="cc-mi"><button type="button" data-menu="help">{text.menuHelp}</button><div class="cc-drop" data-drop="help" hidden><button type="button" data-q="about">{text.menuAbout}</button></div></div>
+    </div>
+    <div class="cc-top">
+      <fieldset class="tk-lf cc-query">
+        <legend>{text.query}</legend>
+        <div class="tk-tabs"><button type="button" class="tk-tab" data-tab="single" aria-selected="true">{text.single}</button><button type="button" class="tk-tab" data-tab="batch" aria-selected="false">{text.batch}</button></div>
+        <div class="cc-tabbody" data-panel="single">
+          <div class="cc-row"><span>{text.pn}</span><input class="tk-entry cc-grow" data-q="pn" placeholder={text.pnPh} value="DEMO-1003" /><button class="tk-btn" type="button" data-q="querySingle">{text.queryBtn}</button></div>
+          <label class="tk-check"><input type="checkbox" data-q="sub" checked /> {text.includeSub}</label>
+        </div>
+        <div class="cc-tabbody" data-panel="batch" hidden>
+          <div class="cc-row"><span>{text.path}</span><input class="tk-entry cc-grow" data-q="path" value="D:\Demo\Component_List" /><button class="tk-btn" type="button" data-q="pickPath">📁</button><button class="tk-btn" type="button" data-q="queryBatch">{text.queryBtn}</button></div>
+        </div>
+      </fieldset>
+      <fieldset class="tk-lf cc-funcs">
+        <legend>{text.funcs}</legend>
+        <label class="tk-check"><input type="checkbox" data-q="incB" checked /> {text.includeB}</label>
+        <div class="cc-row"><button class="tk-btn" type="button" data-q="download">{text.download}</button><button class="tk-btn" type="button" data-q="dlFolder">{text.dlFolder}</button><button class="tk-btn" type="button" data-q="stop" disabled>{text.stop}</button></div>
+        <div class="cc-row"><button class="tk-btn" type="button" data-q="pickDl">{text.pickDownload}</button><button class="tk-btn" type="button" data-q="listFile">{text.listFile}</button></div>
+      </fieldset>
+    </div>
+    <fieldset class="tk-lf cc-results">
+      <legend>{text.results}</legend>
+      <div class="tk-tabs"><button type="button" class="tk-tab" data-srv="A" aria-selected="true">Server A</button><button type="button" class="tk-tab" data-srv="B" aria-selected="false">Server B</button></div>
+      <div class="tk-tree-wrap cc-tree">
+        <table class="tk-tree">
+          <thead><tr><th class="c">{c.no}</th><th class="c"><button type="button" data-q="checkAll" aria-pressed="false" aria-label={text.checkAll}>☐</button></th><th data-sort="pn"><button type="button">{c.pn}</button></th><th class="c">{c.server}</th><th class="c" data-sort="status"><button type="button">{c.status}</button></th><th class="c">{c.rev}</th><th class="c" data-sort="eol"><button type="button">{c.eol}</button></th><th>{c.msg}</th><th class="c">{c.action}</th></tr></thead>
+          <tbody data-q="rows"></tbody>
+        </table>
+      </div>
+      <div class="cc-ctx" data-q="ctx" hidden><button type="button" data-q="ctxCopy">{text.copy}</button></div>
+    </fieldset>
+    <div class="cc-foot"><span data-q="status">{text.ready}</span><span>{text.dev}</span></div>
+  </div>
+</DemoFrame>
+
+<style is:global>
+  .cc { display: grid; grid-template-rows: auto auto 1fr auto; gap: 6px; min-height: 580px; padding: 0 8px 4px; font-family: "Microsoft JhengHei UI", "Segoe UI", "Noto Sans TC", sans-serif; }
+  .cc-menu { display: flex; margin: 0 -8px; background: #fff; border-bottom: 1px solid #e5e5e5; }
+  .cc-mi { position: relative; }
+  .cc-mi > button { border: 0; background: transparent; padding: 3px 9px; cursor: pointer; }
+  .cc-mi > button:hover, .cc-mi > button[aria-expanded="true"] { background: #cce8ff; }
+  .cc-drop { position: absolute; left: 0; top: 100%; z-index: 8; background: #f2f2f2; border: 1px solid #ccc; box-shadow: 2px 2px 4px rgba(0,0,0,.2); padding: 2px; min-width: 140px; }
+  .cc-drop[hidden] { display: none; }
+  .cc-drop button, .cc-ctx button { display: block; width: 100%; text-align: left; border: 0; background: transparent; padding: 4px 24px; cursor: pointer; white-space: nowrap; }
+  .cc-drop button:hover, .cc-ctx button:hover { background: #91c9f7; }
+  .cc-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+  .cc-query, .cc-funcs { display: grid; gap: 6px; align-content: start; }
+  .cc-tabbody { display: grid; gap: 6px; padding: 8px; background: #fff; border: 1px solid #d9d9d9; border-top: 0; }
+  .cc-tabbody[hidden] { display: none; }
+  .cc-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .cc-grow { flex: 1 1 160px; }
+  .cc-results { display: grid; grid-template-rows: auto 1fr; position: relative; min-height: 0; }
+  .cc-tree { border-top: 0; min-height: 230px; max-height: 300px; }
+  .cc-tree table { min-width: 900px; }
+  .cc-tree th[data-sort] { cursor: pointer; }
+  .cc-tree td.check { cursor: pointer; }
+  .cc-tree th:has(> [data-q="checkAll"]) { cursor: pointer; }
+  /* 表頭與勾選格裡的 button 只為了鍵盤操作，外觀維持原工具的純文字。 */
+  .cc-tree th > button, .cc-tree td.check > button { font: inherit; color: inherit; background: none; border: 0; margin: 0; padding: 0; width: 100%; text-align: inherit; cursor: pointer; }
+  .cc-tree th > button:focus-visible, .cc-tree td.check > button:focus-visible, .cc-tree tr[tabindex]:focus-visible { outline: 1px dotted #000; outline-offset: -1px; border-radius: 0; }
+  .cc-tree tr.st-soon td:nth-child(5) { color: #b26a00; }
+  .cc-tree tr.st-eol td:nth-child(5), .cc-tree tr.st-nf td:nth-child(5) { color: #c00000; }
+  .cc-tree tr.st-eol td { background: #fff0f0; }
+  .cc-tree tr.is-sel td { background: #cce8ff; }
+  .cc-ctx { position: absolute; z-index: 6; background: #f2f2f2; border: 1px solid #ccc; box-shadow: 2px 2px 4px rgba(0,0,0,.2); padding: 2px; }
+  .cc-ctx[hidden] { display: none; }
+  .cc-foot { display: flex; justify-content: space-between; gap: 8px; color: #555; font-size: 11px; }
+  .cc-dlg { display: grid; gap: 8px; min-width: min(420px, 100%); }
+  .cc-dlg .row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  @container tkw (max-width: 700px) {
+    .cc-top { grid-template-columns: 1fr; }
+  }
+</style>
+
+<script>
+  import { demoRoot, $, $$, esc, fill, sleep, winDialog, placeMenu, markSort, rowKeys, refill } from './util';
+
+  const d = demoRoot<any>('component');
+  if (d) {
+    const { el, t } = d;
+    const q = <E extends Element = HTMLElement>(k: string) => $<E>(el, `[data-q="${k}"]`);
+    const win = $(el, '.cc');
+    const info = (title: string, body: string, kind: 'info' | 'warn' | 'error' = 'info') => winDialog(win, { title, kind, body });
+    const setStatus = (s: string) => { q('status').textContent = s; };
+
+    // ---------- 選單 ----------
+    $$<HTMLButtonElement>(el, '[data-menu]').forEach((b) => b.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const drop = $(el, `[data-drop="${b.dataset.menu}"]`);
+      const open = drop.hidden;
+      $$(el, '[data-drop]').forEach((x) => (x.hidden = true));
+      $$(el, '[data-menu]').forEach((x) => x.setAttribute('aria-expanded', 'false'));
+      drop.hidden = !open;
+      b.setAttribute('aria-expanded', String(open));
+    }));
+    document.addEventListener('click', () => { $$(el, '[data-drop]').forEach((x) => (x.hidden = true)); $$(el, '[data-menu]').forEach((x) => x.setAttribute('aria-expanded', 'false')); q('ctx').hidden = true; });
+    q('about').addEventListener('click', () => info(t.aboutTitle, t.about));
+    let paths = { scan: 'D:\\Demo\\Component_List', dl: 'D:\\Demo\\Downloads' };
+    q('openSettings').addEventListener('click', () => {
+      const dlg = winDialog(win, { title: t.settingsTitle, html: true, body: `<div class="cc-dlg"><label class="row">${esc(t.scanPath)}<input class="tk-entry" style="flex:1" data-s="scan" value="${esc(paths.scan)}" /></label><label class="row">${esc(t.dlPath)}<input class="tk-entry" style="flex:1" data-s="dl" value="${esc(paths.dl)}" /></label></div>`, buttons: [{ label: t.save, run: () => { paths = { scan: s('scan'), dl: s('dl') }; q<HTMLInputElement>('path').value = paths.scan; info(t.saveTitle, t.savedMsg); } }, { label: t.cancel }] });
+      const s = (k: string) => $<HTMLInputElement>(dlg.body, `[data-s="${k}"]`).value;
+    });
+
+    // ---------- 分頁 ----------
+    $$(el, '[data-tab]').forEach((b) => b.addEventListener('click', () => {
+      // 查詢進行中不切換，避免結果寫進另一份
+      if (running) { info(t.busy, t.busyMsg, 'warn'); return; }
+      $$(el, '[data-tab]').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
+      $$(el, '[data-panel]').forEach((p) => (p.hidden = p.dataset.panel !== b.dataset.tab));
+      mode = b.dataset.tab as Mode;
+      data = sets[mode];
+      sel = -1;
+      draw();
+      setStatus(fill(t.queryDone, { n: data.A.length + data.B.length }));
+    }));
+    let srv: 'A' | 'B' = 'A';
+    $$(el, '[data-srv]').forEach((b) => b.addEventListener('click', () => { srv = b.dataset.srv as 'A' | 'B'; $$(el, '[data-srv]').forEach((x) => x.setAttribute('aria-selected', String(x === b))); draw(); }));
+
+    // ---------- 假的元件資料 ----------
+    type St = 'ok' | 'soon' | 'eol' | 'nf';
+    type Row = { pn: string; server: 'A' | 'B'; st: St; rev: string; eol: string; msg: string; action: string; checked: boolean; exists?: boolean };
+    const today = new Date(2026, 11, 3);
+    const days = (s: string) => Math.round((new Date(`${s}T00:00:00`).getTime() - today.getTime()) / 86400000);
+    const fake: Record<string, [St, string, string]> = {
+      'DEMO-1001': ['ok', 'A03', '2028-06-30'], 'DEMO-1002': ['ok', 'B01', '2027-12-31'], 'DEMO-1003': ['soon', 'A01', '2027-01-15'], 'DEMO-1004': ['eol', 'C02', '2026-10-31'],
+      'DEMO-1005': ['ok', 'A02', '2029-03-31'], 'DEMO-1006': ['nf', '', ''], 'DEMO-1007': ['ok', 'A05', '2028-01-31'], 'DEMO-1008': ['soon', 'B03', '2027-02-28'],
+      'DEMO-1009': ['ok', 'A04', '2028-09-30'], 'DEMO-1010': ['eol', 'B02', '2026-08-31'],
+    };
+    const lists: Record<string, string[]> = { 'LIST-01': ['DEMO-1001', 'DEMO-1002', 'DEMO-1005'] };
+    const eolText = (s: string) => (s ? (days(s) >= 0 ? fill(t.eolLeft, { d: s, n: days(s) }) : fill(t.eolPast, { d: s })) : '');
+    const make = (pn: string, server: 'A' | 'B', note = ''): Row => {
+      const [st0, rev, eol] = fake[pn] ?? ['nf', '', ''];
+      const st: St = st0;
+      return { pn, server, st, rev, eol, msg: note || t.msgs[st], action: st === 'nf' ? t.act.na : t.act.none, checked: false, exists: pn === 'DEMO-1002' };
+    };
+    // 單隻查詢與批量查詢各留一份結果，切換查詢分頁時顯示對應的那份（開頁時兩份都已有示範結果）。
+    type Mode = 'single' | 'batch';
+    const sets: Record<Mode, Record<'A' | 'B', Row[]>> = { single: { A: [], B: [] }, batch: { A: [], B: [] } };
+    let mode: Mode = 'single';
+    let data = sets[mode];
+    let sel = -1;
+    // 排序狀態跟著每一份結果記：切換分頁、伺服器或重新查詢後，表頭的 aria-sort 才會跟畫面一致。
+    const sortOf = new WeakMap<Row[], { key: string; dir: number }>();
+    const table = $<HTMLTableElement>(el, '.cc-tree table');
+
+    const draw = () => {
+      const rows = data[srv];
+      refill(q<HTMLTableSectionElement>('rows'), rows.map((r, i) => `<tr data-i="${i}" tabindex="0" aria-selected="${i === sel}" class="st-${r.st}${i === sel ? ' is-sel' : ''}"><td class="c">${i + 1}</td><td class="c check" data-chk><button type="button" aria-pressed="${r.checked}" aria-label="${esc(fill(t.checkRow, { n: i + 1 }))}">${r.checked ? '☑' : '☐'}</button></td><td>${esc(r.pn)}</td><td class="c">Server ${r.server}</td><td class="c">${esc(t.status[r.st])}</td><td class="c">${esc(r.rev)}</td><td class="c">${esc(eolText(r.eol))}</td><td>${esc(r.msg)}</td><td class="c">${esc(r.action)}</td></tr>`).join(''));
+      const all = rows.length > 0 && rows.every((r) => r.checked);
+      q('checkAll').textContent = all ? '☑' : '☐';
+      q('checkAll').setAttribute('aria-pressed', String(all));
+      const s = sortOf.get(rows);
+      markSort(table, s ? $(table, `th[data-sort="${s.key}"]`) : null, s?.dir);
+    };
+    $$(el, '.cc-tree th[data-sort]').forEach((th) => th.addEventListener('click', () => {
+      const k = th.dataset.sort!;
+      const cur = sortOf.get(data[srv]);
+      const dir = cur?.key === k ? -cur.dir : 1;
+      const val = (r: Row) => (k === 'eol' ? r.eol || '9999' : k === 'status' ? r.st : r.pn);
+      data[srv].sort((a, b) => val(a).localeCompare(val(b)) * dir);
+      sortOf.set(data[srv], { key: k, dir });
+      sel = -1;
+      draw();
+    }));
+    rowKeys(q('rows'));
+    q('rows').addEventListener('click', (e) => {
+      const tr = (e.target as HTMLElement).closest<HTMLElement>('tr');
+      if (!tr) return;
+      const i = Number(tr.dataset.i);
+      if ((e.target as HTMLElement).closest('[data-chk]')) data[srv][i].checked = !data[srv][i].checked;
+      sel = i;
+      draw();
+    });
+    // 點到全選格的留白也算按全選（跟原本整格可點一致）
+    const checkAllTh = q('checkAll').closest('th')!;
+    checkAllTh.addEventListener('click', (e) => { if (e.target === checkAllTh) q('checkAll').click(); });
+    q('checkAll').addEventListener('click', () => { const all = !data[srv].every((r) => r.checked); data[srv].forEach((r) => (r.checked = all)); draw(); });
+    q('rows').addEventListener('contextmenu', (e) => {
+      const tr = (e.target as HTMLElement).closest<HTMLElement>('tr');
+      if (!tr) return;
+      e.preventDefault();
+      sel = Number(tr.dataset.i);
+      draw();
+      const box = $(el, '.cc-results').getBoundingClientRect();
+      const m = q('ctx');
+      placeMenu(m, box, (e as MouseEvent).clientX, (e as MouseEvent).clientY);
+    });
+
+    // ---------- 查詢 ----------
+    let running = false;
+    let stopFlag = false;
+    const lock = (on: boolean) => {
+      running = on;
+      $$<HTMLButtonElement>(win, '.cc-top button').forEach((b) => (b.disabled = on));
+      q<HTMLButtonElement>('stop').disabled = !on;
+    };
+    const runQuery = async (pns: { pn: string; note?: string }[]) => {
+      if (running) { info(t.busy, t.busyMsg, 'warn'); return; }
+      lock(true);
+      stopFlag = false;
+      const target = sets[mode];
+      target.A = []; target.B = []; sel = -1;
+      const both = q<HTMLInputElement>('incB').checked;
+      for (let i = 0; i < pns.length; i++) {
+        if (stopFlag) break;
+        setStatus(fill(t.querying, { i: i + 1, n: pns.length }));
+        await sleep(220);
+        target.A.push(make(pns[i].pn, 'A', pns[i].note));
+        if (both) target.B.push(make(pns[i].pn, 'B', pns[i].note));
+        draw();
+      }
+      lock(false);
+      if (stopFlag) { setStatus(t.ready); info(t.stopped, t.stoppedMsg); return; }
+      setStatus(fill(t.queryDone, { n: target.A.length + target.B.length }));
+    };
+    q('querySingle').addEventListener('click', () => {
+      const v = q<HTMLInputElement>('pn').value.trim().toUpperCase();
+      if (!v) { info(t.inputErr, t.needPn, 'warn'); return; }
+      if (lists[v]) runQuery(q<HTMLInputElement>('sub').checked ? lists[v].map((pn) => ({ pn, note: fill(t.msgs.sub, { l: v }) })) : [{ pn: v }]);
+      else runQuery([{ pn: v }]);
+    });
+    q('pn').addEventListener('keydown', (e) => { if ((e as KeyboardEvent).key === 'Enter') q('querySingle').click(); });
+    q('pickPath').addEventListener('click', () => { q<HTMLInputElement>('path').value = paths.scan; });
+    q('queryBatch').addEventListener('click', () => runQuery(Object.keys(fake).map((pn) => ({ pn }))));
+    q('stop').addEventListener('click', () => { stopFlag = true; });
+
+    // ---------- 下載 ----------
+    const download = async (rows: Row[]) => {
+      lock(true);
+      stopFlag = false;
+      let ok = 0, skip = 0, fail = 0;
+      let policy: 'ask' | 'over' | 'skip' = 'ask';
+      for (let i = 0; i < rows.length; i++) {
+        if (stopFlag) break;
+        const r = rows[i];
+        setStatus(fill(t.downloading, { i: i + 1, n: rows.length }));
+        if (r.exists) {
+          let choice: string = policy;
+          if (policy === 'ask') {
+            choice = await new Promise<string>((res) => winDialog(win, { title: t.exists, kind: 'warn', body: fill(t.existsMsg, { name: `${paths.dl}\\${r.pn}.zip` }), buttons: [{ label: t.overwrite, run: () => res('over1') }, { label: t.skip, run: () => res('skip1') }, { label: t.overwriteAll, run: () => res('over') }, { label: t.skipAll, run: () => res('skip') }] }));
+            if (choice === 'over' || choice === 'skip') policy = choice;
+          }
+          if (choice.startsWith('skip')) { r.action = t.act.skip; skip++; draw(); continue; }
+        }
+        r.action = '⏳';
+        draw();
+        await sleep(500);
+        if (r.st === 'eol') { r.action = t.act.fail; fail++; }
+        else { r.action = t.act.ok; ok++; r.exists = true; }
+        draw();
+      }
+      lock(false);
+      if (stopFlag) { setStatus(t.ready); info(t.stopped, t.stoppedMsg); return; }
+      setStatus(t.dlDone);
+      winDialog(win, { title: t.dlSummaryTitle, kind: 'info', body: fill(t.dlSummary, { ok, skip, fail, dir: paths.dl }) });
+    };
+    const downloadable = () => data[srv].filter((r) => r.st !== 'nf');
+    q('download').addEventListener('click', () => {
+      const rows = data[srv].filter((r) => r.checked && r.st !== 'nf');
+      if (!rows.length) { info(t.notSelected, t.needSel, 'warn'); return; }
+      download(rows);
+    });
+    // 自選批量下載：先列出可下載的元件讓使用者勾選，再下載勾選的項目。
+    q('pickDl').addEventListener('click', () => {
+      const rows = downloadable();
+      if (!rows.length) { info(t.warnTitle, t.noDownloadable, 'warn'); return; }
+      const dlg = winDialog(win, { title: t.pickDownload, wide: true, html: true, body: `<div class="cc-dlg">${rows.map((r, i) => `<label class="tk-check"><input type="checkbox" data-pick="${i}" checked /> ${esc(r.pn)} · Server ${r.server} · ${esc(t.status[r.st])}</label>`).join('')}</div>`, buttons: [{ label: t.download, run: () => { const chosen = rows.filter((_, i) => picks[i]); if (chosen.length) download(chosen); else info(t.notSelected, t.needSel, 'warn'); } }, { label: t.cancel }] });
+      const picks = rows.map(() => true);
+      $$<HTMLInputElement>(dlg.body, '[data-pick]').forEach((c) => c.addEventListener('change', () => { picks[Number(c.dataset.pick)] = c.checked; }));
+    });
+    q('dlFolder').addEventListener('click', () => info(t.dlFolder, fill(t.openFolder, { dir: paths.dl })));
+    q('listFile').addEventListener('click', () => {
+      if (!data.A.length) { info(t.warnTitle, t.needResult, 'warn'); return; }
+      info(t.listFile, fill(t.listDone, { p: `${paths.dl}\\demo_list.txt` }));
+    });
+
+    // ---------- 右鍵選單 ----------
+    q('ctxCopy').addEventListener('click', () => {
+      const r = data[srv][sel];
+      if (!r) return;
+      navigator.clipboard?.writeText(r.pn).catch(() => {});
+      setStatus(fill(t.copied, { pn: r.pn }));
+    });
+
+    // 開頁時的示範結果：單隻查詢 1 筆、批量查詢 10 筆，兩台 Server 都有
+    const preset = (m: Mode, pns: string[]) => { sets[m].A = pns.map((pn) => make(pn, 'A')); sets[m].B = pns.map((pn) => make(pn, 'B')); };
+    preset('single', ['DEMO-1003']);
+    preset('batch', Object.keys(fake));
+    draw();
+    setStatus(fill(t.queryDone, { n: data.A.length + data.B.length }));
+  }
+</script>

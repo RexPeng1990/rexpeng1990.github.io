@@ -1,0 +1,398 @@
+---
+import '../styles/shared.css';
+import '../styles/demo.css';
+import type { Lang } from '../data/site';
+import { ui } from '../data/site';
+import { allProjects, groups, projectName, type Project } from '../data/projects';
+import { details } from '../data/details';
+import { demoTips } from '../data/demoTips';
+import Starfield from './space/Starfield.astro';
+import SpaceMotion from './space/SpaceMotion.astro';
+
+import QuantDemo from './demos/QuantDemo.astro';
+import PurrDemo from './demos/PurrDemo.astro';
+import VoiceDemo from './demos/VoiceDemo.astro';
+import LedgerDemo from './demos/LedgerDemo.astro';
+import ComponentDemo from './demos/ComponentDemo.astro';
+import IsoDemo from './demos/IsoDemo.astro';
+import WimDemo from './demos/WimDemo.astro';
+import SearchDemo from './demos/SearchDemo.astro';
+import CompareDemo from './demos/CompareDemo.astro';
+import ConnectDemo from './demos/ConnectDemo.astro';
+import TimesheetDemo from './demos/TimesheetDemo.astro';
+
+const demos: Record<string, any> = {
+  'quantitative-trading': QuantDemo,
+  'purr-stock-assistant': PurrDemo,
+  'release-sentinel': VoiceDemo,
+  tradeledger: LedgerDemo,
+  'component-check-tool': ComponentDemo,
+  'iso-sha256-validator': IsoDemo,
+  'wim-mount-tool': WimDemo,
+  'search-tool': SearchDemo,
+  'compare-tool': CompareDemo,
+  'auto-connection-tool': ConnectDemo,
+  'timesheet-system': TimesheetDemo,
+};
+
+interface Props { lang: Lang; project: Project }
+const { lang, project } = Astro.props;
+const other: Lang = lang === 'zh' ? 'en' : 'zh';
+const detail = details[project.slug];
+const Demo = demos[project.slug];
+const prefix = lang === 'zh' ? '' : '/en';
+const href = (p: Project, l: Lang = lang) => `${l === 'zh' ? '' : '/en'}/projects/${p.slug}/`;
+const group = groups.find((g) => g.projects.includes(project))?.title;
+const others = allProjects.filter((p) => p !== project);
+// 上一個／下一個專案：依 allProjects 的順序，頭尾循環
+const at = allProjects.indexOf(project);
+const prevP = allProjects[(at - 1 + allProjects.length) % allProjects.length];
+const nextP = allProjects[(at + 1) % allProjects.length];
+---
+<!-- 縮圖模式：scripts/make-thumbs.ps1 用 ?thumb 打開本頁，只留展示視窗給 Edge 截圖做首頁縮圖；一般訪客不受影響 -->
+<script is:inline>if (new URLSearchParams(location.search).has('thumb')) document.documentElement.classList.add('thumb-mode');</script>
+<SpaceMotion lang={lang} />
+<div class="space">
+<Starfield count={55} seed={23} />
+<div class="page">
+  <header class="head enter">
+    <a class="tag tag--swing lang-switch" href={href(project, other)} hreflang={other === 'zh' ? 'zh-Hant' : 'en'}>
+      {ui.switchLabel[lang]}
+    </a>
+    <a class="back" href={`${prefix}/`}>{ui.back[lang]}</a>
+    {group && <p class="section-title kicker">{group[lang]}</p>}
+    <div class="title-row">
+      <h1 class="title" style={`view-transition-name: p-${project.slug}`}>{projectName(project, lang)}</h1>
+      {/* 狀態只放在詳細頁：還在開發的（status 'running'）顯示「持續更新中」，其他都是「已完成」（擁有者 2026-12-04 決定） */}
+      <span class="tag tag--small">{project.status === 'running' ? ui.statusOngoing[lang] : ui.statusDone[lang]}</span>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    {Demo && (
+      <section id="demo" class="demo enter" style="--d: 0.18s" aria-labelledby="demo-title">
+        <h2 id="demo-title" class="section-title" tabindex="-1">{ui.demo[lang]}</h2>
+        <p class="disclaimer">
+          {ui.demoDisclaimer[lang]}
+          {detail?.demoNote && <> {detail.demoNote[lang]}</>}
+        </p>
+        {demoTips[project.slug] && (
+          <aside class="tips" data-tips={project.slug} aria-labelledby="tips-title">
+            <span class="tips-icon" aria-hidden="true"></span>
+            <div class="tips-body">
+              <p id="tips-title" class="tips-title">{ui.tipsTitle[lang]}</p>
+              <ol>{demoTips[project.slug][lang].map((t) => <li>{t}</li>)}</ol>
+            </div>
+            <button class="tips-close" type="button" hidden>{ui.tipsDismiss[lang]}</button>
+          </aside>
+        )}
+        {demoTips[project.slug] && (
+          <script is:inline define:vars={{ key: `tips-seen:${project.slug}` }}>
+            /* 看過的提示卡在第一次繪製前就藏起來，展示不會在畫面出現後才移動 */
+            try { if (localStorage.getItem(key) === '1') document.querySelector('[data-tips]').hidden = true; } catch (e) { /* 不能讀就顯示 */ }
+          </script>
+        )}
+        <div class="viewport" data-demo-viewport data-label={ui.demoWindowLabel[lang]}>
+          <span class="corner c-tl" aria-hidden="true"></span>
+          <span class="corner c-tr" aria-hidden="true"></span>
+          <span class="corner c-bl" aria-hidden="true"></span>
+          <span class="corner c-br" aria-hidden="true"></span>
+          <span class="scan" aria-hidden="true"></span>
+          <Demo lang={lang} />
+          <p class="scroll-hint" aria-hidden="true">↕ {ui.demoScrollHint[lang]}</p>
+        </div>
+      </section>
+    )}
+
+    {detail && (
+      <div class="text">
+        {/* 問題 → 做法：兩張並排的面板，中間一個繞著行星的軌道箭頭；手機上下排，箭頭朝下 */}
+        <div class="story reveal">
+          <section class="block story-card story-why">
+            <h2 class="section-title">{ui.why[lang]}</h2>
+            <p>{detail.why[lang]}</p>
+          </section>
+          <svg class="story-arrow" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+            <path class="arc" d="M8 40 A24 24 0 0 1 54 34" />
+            <path class="head" d="M47 30 L55 35 L49 42" />
+            <circle class="planet" cx="32" cy="40" r="6" />
+            <circle class="sat" cx="32" cy="27" r="2.6" />
+          </svg>
+          <section class="block story-card story-does">
+            <h2 class="section-title">{ui.does[lang]}</h2>
+            <p>{detail.does[lang]}</p>
+          </section>
+        </div>
+        {detail.guide.length > 0 && (
+          <section class="block reveal">
+            <h2 class="section-title">{ui.guide[lang]}</h2>
+            {/* 有順序的編號卡片，對照互動展示上的區塊；編號只是視覺索引，清單本身已有順序 */}
+            <ol class="guide">
+              {detail.guide.map((g, i) => (
+                <li style={`--i: ${i}`}>
+                  <span class="guide-num" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+                  <h3 class="guide-name">{g.name[lang]}</h3>
+                  <p>{g.text[lang]}</p>
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
+        {detail.limits && (
+          <section class="block reveal">
+            <h2 class="section-title">{ui.limits[lang]}</h2>
+            {/* 每一項前面是半滿的圓，表示還在進行中 */}
+            <ul class="limits">
+              {detail.limits.map((f) => <li><span class="wip" aria-hidden="true"></span><span>{f[lang]}</span></li>)}
+            </ul>
+          </section>
+        )}
+        {/* 只有公開 repo 才放「看原始碼」；私人 repo 不放連結也不另外說明 */}
+        {project.repo && (
+          <section class="block">
+            <p class="repo-note"><a href={project.repo}>{ui.publicRepo[lang]}</a></p>
+          </section>
+        )}
+      </div>
+    )}
+
+    <nav class="pager reveal" aria-label={ui.pagerLabel[lang]}>
+      <a class="pager-link" href={href(prevP)} rel="prev">
+        <span class="pager-dir"><span aria-hidden="true">← </span>{ui.prevProject[lang]}</span>
+        <span class="pager-name">{projectName(prevP, lang)}</span>
+      </a>
+      <a class="pager-link pager-next" href={href(nextP)} rel="next">
+        <span class="pager-dir">{ui.nextProject[lang]}<span aria-hidden="true"> →</span></span>
+        <span class="pager-name">{projectName(nextP, lang)}</span>
+      </a>
+    </nav>
+
+    <nav class="others reveal" aria-labelledby="others-title">
+      <h2 id="others-title" class="section-title">{ui.otherProjects[lang]}</h2>
+      <ul>
+        {others.map((p) => (
+          <li><a href={href(p)}>{projectName(p, lang)}</a></li>
+        ))}
+      </ul>
+    </nav>
+  </main>
+
+  <footer class="foot"><a href={`${prefix}/`}>{ui.back[lang]}</a></footer>
+</div>
+</div>
+
+<style is:global>
+  /* 縮圖模式：展示視窗鋪滿整個畫面，其餘全部隱藏，動畫關掉，截出來就是乾淨的展示畫面 */
+  .thumb-mode, .thumb-mode body { overflow: hidden; }
+  .thumb-mode *, .thumb-mode *::before, .thumb-mode *::after { animation: none !important; transition: none !important; }
+  .thumb-mode .starfield, .thumb-mode .motion-toggle, .thumb-mode .scroll-hint, .thumb-mode .scan, .thumb-mode .corner { display: none !important; }
+  .thumb-mode .demo-window { position: fixed; inset: 0; z-index: 100; max-height: none !important; border-radius: 0; }
+</style>
+
+<style>
+  .space { position: relative; overflow: clip; }
+  .page {
+    position: relative;
+    z-index: 1;
+    /* 詳細頁的主角是互動展示，比首頁再寬一些（最多約 1920px）；說明段落仍受 --measure 限制 */
+    max-width: 120rem;
+    margin: 0 auto;
+    /* 底部留空間給右下角固定的「暫停動畫」按鈕 */
+    padding: clamp(1.5rem, 5vw, 4rem) var(--gutter) 5rem;
+  }
+  .head { position: relative; padding-top: 3.5rem; padding-bottom: clamp(2rem, 6vw, 3.5rem); border-bottom: 2px solid var(--ink); }
+  .back { font-weight: 600; font-size: var(--step--1); }
+  .kicker { margin-top: 2rem; }
+  .title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.25rem; margin-top: 0.5rem; }
+  .title {
+    margin: 0;
+    font-size: clamp(2.2rem, 7vw, 4.2rem);
+    font-weight: 800;
+    font-stretch: 112%;
+    letter-spacing: -0.02em;
+    line-height: 1.05;
+    overflow-wrap: anywhere;
+  }
+  /* 先看畫面再讀文字：頁首只有名稱與狀態，互動展示緊接在下，說明放在展示後面 */
+  .text { margin-top: clamp(2.5rem, 6vw, 3.5rem); }
+  .block { padding-top: clamp(2rem, 5vw, 2.75rem); }
+  .block p { margin: 0.6rem 0 0; max-width: var(--measure); }
+
+  /* 問題 → 做法：寬螢幕並排（中間是軌道箭頭），窄螢幕上下排、箭頭轉成朝下 */
+  .story { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: clamp(0.75rem, 2vw, 1.5rem); }
+  .story-card {
+    align-self: stretch; padding: clamp(1.25rem, 3vw, 1.75rem); border-radius: 16px;
+    border: 1px solid #dce2ee; background: var(--panel);
+  }
+  .story-does { border-color: var(--nebula); box-shadow: 0 10px 30px -18px rgba(91, 91, 214, 0.55); }
+  .story-arrow { width: clamp(3rem, 5vw, 4.5rem); height: auto; overflow: visible; }
+  .story-arrow .arc, .story-arrow .head { fill: none; stroke: var(--nebula); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  .story-arrow .arc { stroke-dasharray: 3 5; }
+  .story-arrow .planet { fill: var(--nebula); }
+  .story-arrow .sat { fill: var(--tag); stroke: var(--ink); stroke-width: 1; transform-box: view-box; transform-origin: 32px 40px; animation: story-orbit 7s linear infinite; }
+  @keyframes story-orbit { to { transform: rotate(360deg); } }
+  @media (max-width: 52rem) {
+    .story { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+    .story-card { justify-self: stretch; }
+    .story-arrow { width: 3rem; transform: rotate(90deg); }
+  }
+
+  /* 畫面上有什麼：有編號的卡片，寬螢幕排成多欄 */
+  .guide {
+    list-style: none; padding: 0; margin: 1.1rem 0 0;
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: 0.9rem;
+  }
+  .guide li { position: relative; padding: 1.1rem 1.25rem 1.25rem; border-radius: 14px; border: 1px solid #dce2ee; background: var(--panel); }
+  /* 每張卡片右上角一顆會閃的小星星，閃的時間錯開 */
+  .guide li::after {
+    content: ''; position: absolute; top: 1.05rem; right: 1.15rem; width: 11px; height: 11px; background: var(--nebula);
+    clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+    opacity: 0.55; animation: pd-twinkle 2.8s ease-in-out infinite; animation-delay: calc(var(--i, 0) * -0.7s);
+  }
+  @keyframes pd-twinkle { 0%, 100% { opacity: 0.25; transform: scale(0.7) rotate(0deg); } 50% { opacity: 1; transform: scale(1.1) rotate(45deg); } }
+  /* 捲到這一段時卡片依序浮上來（只播一次；暫停動畫時直接顯示，見下方 .motion-paused） */
+  .reveal.in .guide li { animation: pd-card-in 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: calc(var(--i, 0) * 70ms + 0.15s); }
+  @keyframes pd-card-in { from { opacity: 0; transform: translateY(14px) scale(0.97); } to { opacity: 1; transform: none; } }
+  :global(.motion-paused) .reveal.in .guide li { animation: none !important; }
+  .guide-num { display: block; font-size: var(--step-1); font-weight: 800; font-stretch: 112%; line-height: 1; color: var(--nebula-ink); }
+  /* 卡片標題比段落標題小一級 */
+  .guide-name { margin: 0.55rem 0 0; font-size: var(--step-0); font-weight: 700; }
+  .guide li p { margin-top: 0.3rem; font-size: 0.98rem; line-height: 1.6; }
+
+  /* 還沒做完的部分：進度清單，每項前面是半滿的圓（進行中） */
+  .limits { list-style: none; padding: 0; margin: 1rem 0 0; display: grid; gap: 0.6rem; max-width: calc(var(--measure) + 4rem); }
+  .limits li {
+    display: flex; align-items: flex-start; gap: 0.8rem; padding: 0.8rem 1.1rem; border-radius: 12px;
+    border: 1px dashed #b9c3d6; background: rgba(255, 255, 255, 0.6);
+  }
+  /* 進行中的記號做成月相：亮面慢慢由缺到滿再退回，像還在載入；不動畫時停在半月 */
+  .wip {
+    position: relative; flex: none; width: 1.1rem; height: 1.1rem; margin-top: 0.3rem; border-radius: 50%;
+    border: 2px solid var(--nebula); background: var(--panel); overflow: hidden;
+  }
+  .wip::after {
+    content: ''; position: absolute; inset: 0; border-radius: 50%; background: var(--nebula);
+    transform: translateX(-50%); animation: pd-moon 3.6s ease-in-out infinite alternate;
+  }
+  @keyframes pd-moon { from { transform: translateX(-95%); } to { transform: translateX(0); } }
+  /* 很長的英文字也能在窄螢幕換行，不撐出橫向捲動 */
+  .limits li > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+  .repo-note { font-size: var(--step--1); font-weight: 600; }
+
+  .demo { padding-top: clamp(1.5rem, 4vw, 2.25rem); }
+  /* 進到詳細頁時的進場：標題先浮上來，互動展示視窗接著升起（接在首頁火箭轉場之後） */
+  .enter { animation: pd-enter 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) var(--d, 0s) both; }
+  @keyframes pd-enter { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: none; } }
+  /* 說明文字用一般字級，不搶過段落標題與展示本身；「示範資料」標示留在展示視窗列上 */
+  .disclaimer { max-width: var(--measure); margin: 0.6rem 0 1.25rem; font-weight: 500; font-size: var(--step-0); line-height: 1.6; }
+
+  /* 互動展示放在「觀景窗」裡：四角對準線，載入時一道掃描光掃過一次 */
+  .viewport { position: relative; padding: clamp(0.75rem, 2.5vw, 1.5rem); }
+  /* 互動展示做成固定高度的應用程式視窗：視窗列（含「示範資料」標示）固定，內容在視窗裡上下捲動，
+     整頁就不會被很長的展示拉得很長。捲到底時會接著捲整頁 */
+  /* svh 是扣掉手機網址列後的高度；不支援 svh 的瀏覽器用前一行的 vh */
+  .viewport :global(.demo-window) {
+    display: flex; flex-direction: column;
+    max-height: min(calc(100vh - 7rem), 64rem);
+    max-height: min(calc(100svh - 7rem), 64rem);
+  }
+  .viewport :global(.demo-bar) { flex: none; }
+  .viewport :global(.demo-body) {
+    flex: 1 1 auto; min-height: 0; overflow: auto;
+    scrollbar-width: thin; scrollbar-color: #9aa6bb transparent;
+  }
+  /* 可以用鍵盤捲動視窗時，焦點框畫在視窗內側，不被外框裁掉 */
+  .viewport :global(.demo-body:focus-visible) { outline-offset: -3px; }
+  /* 手機上視窗矮一點，手指比較容易摸到視窗外面來捲整頁 */
+  @media (max-width: 52rem) {
+    .viewport :global(.demo-window) { max-height: min(75vh, 64rem); max-height: min(75svh, 64rem); }
+  }
+  /* 內容比視窗高時才出現的提示（由 SpaceMotion 標上 .is-scrollable），捲過就淡出 */
+  .scroll-hint {
+    position: absolute; right: clamp(1.5rem, 4vw, 2.5rem); bottom: clamp(1.25rem, 3.5vw, 2.25rem); z-index: 3; margin: 0;
+    padding: 0.35rem 0.85rem; border-radius: 999px; background: rgba(22, 38, 58, 0.86); color: #fff;
+    font-size: var(--step--1); font-weight: 600; pointer-events: none;
+    opacity: 0; transform: translateY(6px); transition: opacity 0.3s ease, transform 0.3s ease;
+  }
+  .viewport.is-scrollable:not(.has-scrolled) .scroll-hint { opacity: 1; transform: none; }
+  .corner { position: absolute; width: 1.75rem; height: 1.75rem; border: 0 solid var(--nebula); pointer-events: none; }
+  .c-tl { left: 0; top: 0; border-left-width: 2px; border-top-width: 2px; }
+  .c-tr { right: 0; top: 0; border-right-width: 2px; border-top-width: 2px; }
+  .c-bl { left: 0; bottom: 0; border-left-width: 2px; border-bottom-width: 2px; }
+  .c-br { right: 0; bottom: 0; border-right-width: 2px; border-bottom-width: 2px; }
+  .scan {
+    position: absolute; inset: 0; z-index: 2; pointer-events: none; overflow: hidden;
+  }
+  .scan::before {
+    content: ''; position: absolute; left: 0; right: 0; top: 0; height: 8rem;
+    background: linear-gradient(180deg, rgba(91, 91, 214, 0), rgba(91, 91, 214, 0.12), rgba(91, 91, 214, 0));
+    transform: translateY(-100%); opacity: 0;
+    animation: vp-scan 2.4s ease-in-out 0.4s 1 both;
+  }
+  @keyframes vp-scan {
+    0% { transform: translateY(-100%); opacity: 1; }
+    100% { transform: translateY(40rem); opacity: 0; }
+  }
+
+  /* 第一次打開展示時的提示卡：放在展示視窗上方，不蓋住展示；按「知道了」收起並記住 */
+  .tips {
+    display: flex; align-items: flex-start; gap: 1rem; margin: 0 0 1rem; padding: 1rem 1.25rem;
+    border-radius: 14px; background: var(--panel); border: 1px solid var(--nebula);
+    box-shadow: 0 12px 30px -22px rgba(22, 38, 58, 0.6);
+    animation: tips-in 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  .tips[hidden] { display: none; }
+  #demo-title:focus { outline: none; }
+  .tips-icon { flex: none; width: 1.6rem; height: 1.6rem; margin-top: 0.1rem; border-radius: 50%; border: 2px solid var(--nebula); box-shadow: inset 0 0 0 4px var(--panel), inset 0 0 0 10px var(--nebula); }
+  .tips-body { flex: 1; min-width: 0; }
+  .tips-title { margin: 0; font-weight: 800; color: var(--nebula-ink); }
+  .tips ol { margin: 0.35rem 0 0; padding-left: 1.2rem; display: grid; gap: 0.2rem; }
+  .tips-close {
+    flex: none; min-height: 44px; padding: 0 1rem; border: 1px solid var(--ink); border-radius: 999px;
+    background: transparent; font: inherit; font-weight: 700; color: var(--ink); cursor: pointer;
+  }
+  .tips-close:hover { background: var(--ink); color: var(--paper); }
+  .tips-close:focus-visible { border-radius: 999px; }
+  @keyframes tips-in { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+  @media (max-width: 52rem) { .tips { flex-wrap: wrap; } .tips-close { margin-left: auto; } }
+
+  /* 說明區的段落標題放大成深色粗體，比較容易掃讀；標題前加一個小軌道記號 */
+  .text .section-title { display: flex; align-items: center; gap: 0.6rem; font-size: var(--step-1); font-weight: 800; font-stretch: 112%; letter-spacing: 0; color: var(--ink); }
+  /* 記號是一圈軌道，中間行星、軌道上一顆小衛星繞著轉（整個記號旋轉，只動 transform） */
+  .text .section-title::before {
+    content: ''; width: 1.05rem; height: 1.05rem; flex: none; border-radius: 50%; border: 1.5px solid var(--nebula);
+    background:
+      radial-gradient(circle at 50% 50%, var(--nebula) 0 26%, transparent 29%),
+      radial-gradient(circle at 50% 10%, var(--nebula-ink) 0 13%, transparent 16%);
+    animation: pd-mark 6s linear infinite;
+  }
+  @keyframes pd-mark { to { transform: rotate(360deg); } }
+
+  /* 上一個／下一個專案：兩張並排的大按鈕，滑過時微微浮起；手機上下排 */
+  .pager { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-top: clamp(2.5rem, 6vw, 3.5rem); }
+  .pager-link {
+    display: grid; gap: 0.25rem; min-height: 44px; padding: 1.1rem 1.4rem; border-radius: 14px;
+    border: 1px solid #dce2ee; background: var(--panel); text-decoration: none;
+    transition: transform 0.2s ease, border-color 0.2s ease;
+  }
+  .pager-link:hover { transform: translateY(-3px); border-color: var(--nebula); }
+  .pager-link:focus-visible { border-radius: 14px; }
+  .pager-next { text-align: right; }
+  .pager-dir { font-size: var(--step--1); font-weight: 600; color: var(--steel); }
+  .pager-name { font-size: var(--step-1); font-weight: 800; font-stretch: 112%; }
+  @media (max-width: 52rem) { .pager { grid-template-columns: 1fr; } .pager-next { text-align: left; } }
+  .others { padding-top: clamp(2.5rem, 6vw, 3.5rem); }
+  .others ul { list-style: none; padding: 0; margin: 1rem 0 0; display: flex; flex-wrap: wrap; gap: 0.6rem; font-weight: 500; }
+  .others a {
+    display: inline-flex; align-items: center; min-height: 44px; padding: 0 1rem;
+    border: 1px solid #dce2ee; border-radius: 999px; background: #f9fafc; text-decoration: none;
+    transition: transform 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+  }
+  .others a:hover { transform: translateY(-2px); border-color: var(--nebula); background: var(--panel); }
+  @media (max-width: 52rem) {
+    /* 手機上擴大文字連結的可點範圍，不改 display，換行不變；inline 連結的上下內距不撐開行高，
+       負 margin 只在連結被當成區塊時生效，用來抵銷內距 */
+    .back, .foot a, .repo-note a { padding-block: 0.8rem; margin-block: -0.8rem; }
+  }
+  .foot { margin-top: 3.5rem; padding-top: 1.25rem; border-top: 1px solid var(--rule); font-size: var(--step--1); font-weight: 600; }
+</style>

@@ -1,0 +1,530 @@
+---
+// WIM 管理工具介面重建：側邊欄、三個頁面（WIM 掛載、驅動管理、腳本管理）、底部日誌面板的
+// 文字、按鈕與淺色主題配色照原專案。實際掛載與驅動操作沒有搬過來，
+// 映像、驅動與路徑都是假的，結果是固定的示範流程。
+import DemoFrame from './DemoFrame.astro';
+import type { Lang } from '../../data/site';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+
+const text = {
+  zh: {
+    window: 'WIM 管理工具 v2026.01.12',
+    nav: { wim: 'WIM 掛載管理', driver: '驅動管理', script: '腳本管理' },
+    wimTitle: 'WIM 掛載管理', slot: 'WIM 掛載點 #{n}', wimFile: 'WIM 檔案', mountDir: '掛載目錄', index: 'Index', readonly: '唯讀',
+    unmountMode: '卸載模式', discard: '放棄變更', keep: '保留變更', mount: '掛載 WIM', unmount: '卸載 WIM', fix: '⚠ 一鍵修復',
+    mounting: '掛載中...', unmounting: '卸載中...', fixing: '修復中...', mounted: '已掛載', notMounted: '未掛載',
+    wimPh: '選擇 WIM 映像檔...', dirPh: '選擇掛載目錄...',
+    log: { pick: 'WIM#{n} 選擇檔案: {p}', pickDir: 'WIM#{n} 選擇目錄: {p}', read: 'WIM#{n} 讀取到 {c} 個映像', mounting: '正在掛載 WIM#{n}...', mountOk: '✓ WIM#{n} 掛載成功',
+      unmounting: '正在卸載 WIM#{n} ({a})...', unmountOk: '✓ WIM#{n} 卸載成功', fixing: 'WIM#{n} 開始智能修復...', fixOk: '✓ WIM#{n} 修復完成', noMount: 'WIM#{n} 掛載目錄無掛載',
+      version: '版本: 2026.01.12', readDrivers: '正在讀取驅動程式列表...', loaded: '✓ 已載入 {c} 個驅動程式', search: '搜尋: {s}', extracting: '正在萃取 {c} 個驅動程式到: {p}',
+      extractDone: '萃取完成: 成功 {c}，失敗 0', installing: '正在安裝驅動: {p}', installed: '✓ 驅動程式安裝完成', removing: '正在移除 {c} 個驅動程式...', removeDone: '移除完成: 成功 {c}，失敗 0',
+      exported: '✓ 驅動清單已匯出至: {p}', loadedFile: '已載入: {p}', saved: '✓ 已儲存: {p}', backup: '✓ 已備份: {p}', restored: '✓ 已還原備份' },
+    confirmUnmountTitle: '確認卸載', confirmUnmount: '確定要卸載並{a}嗎？', yes: '是', no: '否', ok: '確定', hint: '提示', done: '完成', confirm: '確認',
+    drvTitle: '驅動程式管理', drvSub: '安裝、移除、萃取映像中的驅動程式', target: '目標映像', refresh: '重新整理', searchPh: '搜尋驅動...', search: '搜尋',
+    extract: '📤 萃取驅動', add: '➕ 新增驅動', remove: '🗑 移除驅動', details: '查看詳情', export: '匯出清單',
+    cols: { name: '驅動名稱', inf: 'INF 檔案', provider: '提供者', version: '版本', date: '日期', cls: '類型' }, checkAll: '全部勾選', checkRow: '勾選 {n}',
+    needTarget: '請先選擇目標映像', needCheck: '請先勾選要萃取的驅動程式', needSel: '請先選取要移除的驅動程式', needOne: '請先選取驅動程式',
+    extractAsk: '已成功萃取 {c} 個驅動程式到：\n{p}\n\n是否開啟輸出目錄？', addTitle: '新增驅動程式', addAsk: '選擇驅動來源類型：\n\n「是」= 選擇資料夾（自動搜尋所有 .inf）\n「否」= 選擇單一 .inf 檔案',
+    installedMsg: '驅動程式安裝完成！', removeAsk: '確定要移除 {c} 個驅動程式嗎？\n此操作無法復原！', removedMsg: '已成功移除 {c} 個驅動程式', exportedMsg: '清單匯出成功！', detailTitle: '驅動程式詳情',
+    noTarget: '（請先掛載 WIM）',
+    scrTitle: 'WinPE 腳本管理', targetCard: '目標檔案', mountedImage: '掛載映像', refresh2: '🔄 重新整理', openLoc: '📂 開啟位置', editor: 'startnet.cmd 編輯器',
+    save: '💾 儲存', reload: '🔄 重新載入', mkBackup: '📋 建立備份', restore: '↩️ 還原備份', ctrlS: 'Ctrl+S 儲存', modified: '● 已修改', savedTag: '✓ 已儲存',
+    reloadAsk: '有未儲存的修改，確定要重新載入嗎？', backupMsg: '已建立備份:\n{p}', noBackup: '找不到備份檔案', restoreAsk: '確定要還原備份嗎？\n目前的內容將被覆蓋！', restoredMsg: '已還原備份',
+    openLocMsg: '（示範）會開啟檔案總管：{p}',
+    logTitle: '📋 系統日誌 / DISM 輸出', logMinLabel: '收合或展開日誌', logClearLabel: '清除日誌',
+  },
+  en: {
+    window: 'WIM manager v2026.01.12',
+    nav: { wim: 'WIM mounts', driver: 'Drivers', script: 'Scripts' },
+    wimTitle: 'WIM mount manager', slot: 'WIM mount slot #{n}', wimFile: 'WIM file', mountDir: 'Mount folder', index: 'Index', readonly: 'Read-only',
+    unmountMode: 'Unmount mode', discard: 'Discard changes', keep: 'Keep changes', mount: 'Mount WIM', unmount: 'Unmount WIM', fix: '⚠ Quick fix',
+    mounting: 'Mounting...', unmounting: 'Unmounting...', fixing: 'Fixing...', mounted: 'Mounted', notMounted: 'Not mounted',
+    wimPh: 'Pick a WIM image...', dirPh: 'Pick a mount folder...',
+    log: { pick: 'WIM#{n} file: {p}', pickDir: 'WIM#{n} folder: {p}', read: 'WIM#{n} found {c} images', mounting: 'Mounting WIM#{n}...', mountOk: '✓ WIM#{n} mounted',
+      unmounting: 'Unmounting WIM#{n} ({a})...', unmountOk: '✓ WIM#{n} unmounted', fixing: 'WIM#{n} starting repair...', fixOk: '✓ WIM#{n} repaired', noMount: 'WIM#{n} nothing mounted in the folder',
+      version: 'Version: 2026.01.12', readDrivers: 'Reading the driver list...', loaded: '✓ Loaded {c} drivers', search: 'Search: {s}', extracting: 'Extracting {c} drivers to: {p}',
+      extractDone: 'Extract finished: {c} succeeded, 0 failed', installing: 'Installing driver: {p}', installed: '✓ Driver installed', removing: 'Removing {c} drivers...', removeDone: 'Remove finished: {c} succeeded, 0 failed',
+      exported: '✓ Driver list exported to: {p}', loadedFile: 'Loaded: {p}', saved: '✓ Saved: {p}', backup: '✓ Backed up: {p}', restored: '✓ Backup restored' },
+    confirmUnmountTitle: 'Confirm unmount', confirmUnmount: 'Unmount and {a}?', yes: 'Yes', no: 'No', ok: 'OK', hint: 'Notice', done: 'Done', confirm: 'Confirm',
+    drvTitle: 'Driver manager', drvSub: 'Install, remove and extract drivers in an image', target: 'Target image', refresh: 'Refresh', searchPh: 'Search drivers...', search: 'Search',
+    extract: '📤 Extract', add: '➕ Add driver', remove: '🗑 Remove', details: 'Details', export: 'Export list',
+    cols: { name: 'Driver', inf: 'INF file', provider: 'Provider', version: 'Version', date: 'Date', cls: 'Class' }, checkAll: 'Check all drivers', checkRow: 'Check {n}',
+    needTarget: 'Pick a target image first', needCheck: 'Tick the drivers to extract first', needSel: 'Select the drivers to remove first', needOne: 'Select a driver first',
+    extractAsk: 'Extracted {c} drivers to:\n{p}\n\nOpen the output folder?', addTitle: 'Add driver', addAsk: 'Choose the driver source:\n\n"Yes" = a folder (finds every .inf automatically)\n"No" = a single .inf file',
+    installedMsg: 'Driver installed!', removeAsk: 'Remove {c} drivers?\nThis cannot be undone!', removedMsg: 'Removed {c} drivers', exportedMsg: 'List exported!', detailTitle: 'Driver details',
+    noTarget: '(Mount a WIM first)',
+    scrTitle: 'WinPE script manager', targetCard: 'Target file', mountedImage: 'Mounted image', refresh2: '🔄 Refresh', openLoc: '📂 Open location', editor: 'startnet.cmd editor',
+    save: '💾 Save', reload: '🔄 Reload', mkBackup: '📋 Back up', restore: '↩️ Restore', ctrlS: 'Ctrl+S saves', modified: '● Modified', savedTag: '✓ Saved',
+    reloadAsk: 'There are unsaved changes. Reload anyway?', backupMsg: 'Backup created:\n{p}', noBackup: 'No backup file found', restoreAsk: 'Restore the backup?\nThe current content will be overwritten!', restoredMsg: 'Backup restored',
+    openLocMsg: '(Demo) Would open File Explorer at: {p}',
+    logTitle: '📋 System log / DISM output', logMinLabel: 'Collapse or expand the log', logClearLabel: 'Clear the log',
+  },
+}[lang];
+const cl = text.cols;
+---
+<DemoFrame name="wim" title={text.window} lang={lang} t={text} bare>
+  <div class="wm"><div class="wm-app">
+    <aside class="wm-side">
+      <div class="wm-nav">
+        {(['wim', 'driver', 'script'] as const).map((k, i) => <button type="button" class={i === 0 ? 'wm-item is-on' : 'wm-item'} data-nav={k}><span>{['🗂️', '🔧', '📝'][i]}</span>{text.nav[k]}</button>)}
+      </div>
+      <p class="wm-dev">Developed by RexPeng</p>
+    </aside>
+    <div class="wm-main">
+      <div class="wm-pages">
+        <section data-page="wim">
+          <h3 class="wm-h">{text.wimTitle}</h3>
+          <div class="wm-slots">
+            {[1, 2].map((n) => (
+              <div class="wm-card" data-slot={n}>
+                <div class="wm-card-h"><strong>{text.slot.replace('{n}', String(n))}</strong><span class="wm-badge" data-badge>{text.notMounted}</span></div>
+                <div class="wm-field"><span>{text.wimFile}</span><div class="wm-in-row"><input class="wm-in" data-f="wim" placeholder={text.wimPh} aria-label={text.wimFile} readonly /><button class="wm-ib" type="button" data-pick="wim" aria-label={text.wimFile}>📁</button></div></div>
+                <div class="wm-field"><span>{text.mountDir}</span><div class="wm-in-row"><input class="wm-in" data-f="dir" placeholder={text.dirPh} aria-label={text.mountDir} readonly /><button class="wm-ib" type="button" data-pick="dir" aria-label={text.mountDir}>📁</button></div></div>
+                <div class="wm-opts">
+                  <label class="wm-lab">{text.index} <select class="wm-in wm-sel" data-f="index"><option value=""></option></select></label>
+                  <label class="wm-chk"><input type="checkbox" data-f="ro" /> {text.readonly}</label>
+                  <label class="wm-lab">{text.unmountMode} <select class="wm-in wm-sel" data-f="mode"><option>{text.discard}</option><option>{text.keep}</option></select></label>
+                </div>
+                <div class="wm-btns">
+                  <button class="wm-btn primary" type="button" data-act="mount">{text.mount}</button>
+                  <button class="wm-btn secondary" type="button" data-act="unmount" disabled>{text.unmount}</button>
+                  <button class="wm-btn warning" type="button" data-act="fix">{text.fix}</button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section data-page="driver" hidden>
+          <h3 class="wm-h">{text.drvTitle}</h3>
+          <p class="wm-sub">{text.drvSub}</p>
+          <div class="wm-card">
+            <div class="wm-toolbar">
+              <label class="wm-lab">{text.target} <select class="wm-in wm-sel wm-target" data-q="target"></select></label>
+              <button class="wm-btn outline sm" type="button" data-q="drvRefresh">{text.refresh}</button>
+              <span class="wm-grow"></span>
+              <span aria-hidden="true">🔍</span><input class="wm-in" data-q="drvSearch" placeholder={text.searchPh} aria-label={text.search} /><button class="wm-btn outline sm" type="button" data-q="drvSearchBtn">{text.search}</button>
+            </div>
+            <div class="wm-toolbar">
+              <button class="wm-btn primary sm" type="button" data-q="extract">{text.extract}</button>
+              <button class="wm-btn success sm" type="button" data-q="add">{text.add}</button>
+              <button class="wm-btn danger sm" type="button" data-q="remove">{text.remove}</button>
+              <button class="wm-btn outline sm" type="button" data-q="details">{text.details}</button>
+              <button class="wm-btn outline sm" type="button" data-q="export">{text.export}</button>
+            </div>
+            <div class="tk-tree-wrap wm-table">
+              <table class="tk-tree">
+                <thead><tr><th class="c"><button type="button" data-q="selAll" aria-pressed="false" aria-label={text.checkAll}>☐</button></th><th>{cl.name}</th><th>{cl.inf}</th><th>{cl.provider}</th><th>{cl.version}</th><th>{cl.date}</th><th>{cl.cls}</th></tr></thead>
+                <tbody data-q="drivers"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section data-page="script" hidden>
+          <h3 class="wm-h">{text.scrTitle}</h3>
+          <div class="wm-card">
+            <strong class="wm-ct">{text.targetCard}</strong>
+            <div class="wm-toolbar">
+              <label class="wm-lab">{text.mountedImage} <select class="wm-in wm-sel wm-target" data-q="scrTarget"></select></label>
+              <button class="wm-btn outline sm" type="button" data-q="scrRefresh">{text.refresh2}</button>
+              <button class="wm-btn outline sm" type="button" data-q="openLoc">{text.openLoc}</button>
+            </div>
+            <p class="wm-path" data-q="path"></p>
+          </div>
+          <div class="wm-card">
+            <strong class="wm-ct">{text.editor}</strong>
+            <textarea class="wm-editor" data-q="editor" spellcheck="false" aria-label={text.editor}></textarea>
+            <div class="wm-toolbar">
+              <button class="wm-btn primary sm" type="button" data-q="save">{text.save}</button>
+              <button class="wm-btn outline sm" type="button" data-q="reload">{text.reload}</button>
+              <button class="wm-btn outline sm" type="button" data-q="backup">{text.mkBackup}</button>
+              <button class="wm-btn outline sm" type="button" data-q="restore">{text.restore}</button>
+              <span class="wm-status" data-q="scrStatus"></span>
+              <span class="wm-grow"></span>
+              <span class="wm-muted">{text.ctrlS}</span>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div class="wm-log">
+        <div class="wm-log-h"><strong>{text.logTitle}</strong><span><button type="button" data-q="logMin" aria-label={text.logMinLabel} title={text.logMinLabel}>─</button><button type="button" data-q="logClear" aria-label={text.logClearLabel} title={text.logClearLabel}>✕</button></span></div>
+        <div class="wm-log-b" data-q="log"></div>
+      </div>
+    </div>
+  </div></div>
+</DemoFrame>
+
+<style is:global>
+  /* 照原專案的淺色主題（白色＋粉藍） */
+  .wm {
+    --primary: #64b5f6; --primary-h: #42a5f5; --secondary: #b0bec5; --success: #81c784; --warning: #ffb74d; --danger: #e57373;
+    --bg1: #ffffff; --bg2: #f8f9fa; --bg3: #f1f3f4; --hover: #e3f2fd; --t1: #37474f; --t2: #546e7a; --tm: #90a4ae; --border: #e0e0e0;
+    container: wm / inline-size;
+    position: relative; background: var(--bg2); color: var(--t1);
+    font-family: "Microsoft JhengHei UI", "Noto Sans TC", "Segoe UI", sans-serif; font-size: 13px; line-height: 1.4;
+  }
+  .wm *, .wm *::before, .wm *::after { box-sizing: border-box; }
+  .wm button, .wm input, .wm select, .wm textarea { font: inherit; color: inherit; }
+  .wm p, .wm h3 { margin: 0; }
+  .wm-app { display: flex; min-height: 570px; }
+  .wm-side { flex: 0 0 180px; background: var(--bg1); border-right: 1px solid var(--border); display: flex; flex-direction: column; justify-content: space-between; padding: 12px 0; }
+  .wm-nav { display: grid; gap: 2px; padding: 0 8px; }
+  .wm-item { display: flex; align-items: center; gap: 6px; height: 38px; padding: 0 8px; border: 0; border-radius: 8px; background: transparent; text-align: left; cursor: pointer; font-size: 14px; }
+  .wm-item span { width: 28px; text-align: center; font-size: 14px; }
+  .wm-item:hover { background: var(--hover); }
+  .wm-item.is-on { background: var(--primary); color: #fff; }
+  .wm-dev { color: var(--tm); font-size: 11px; padding: 0 16px; }
+  .wm-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+  .wm-pages { flex: 1 1 auto; padding: 18px 20px; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; overflow: auto; }
+  .wm-pages section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-content: start; min-width: 0; }
+  .wm-pages section[hidden] { display: none; }
+  .wm-h { font-size: 20px; font-weight: 700; }
+  .wm-sub { color: var(--t2); margin-top: -8px !important; }
+  .wm-slots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .wm-card { background: var(--bg1); border: 1px solid var(--border); border-radius: 10px; padding: 14px; display: grid; gap: 10px; min-width: 0; }
+  .wm-card-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 15px; }
+  .wm-ct { font-size: 14px; }
+  .wm-badge { font-size: 11px; padding: 2px 10px; border-radius: 999px; background: var(--bg3); color: var(--t2); }
+  .wm-badge.ok { background: #e8f5e9; color: #388e3c; }
+  .wm-field { display: grid; gap: 4px; }
+  .wm-field > span { color: var(--t2); font-size: 12px; }
+  .wm-in-row { display: flex; gap: 6px; }
+  .wm-in { height: 30px; padding: 0 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg1); min-width: 0; flex: 1 1 auto; }
+  .wm-in:focus { outline: none; border-color: var(--primary); }
+  .wm-in[readonly] { cursor: default; }
+  .wm-sel { flex: 0 1 auto; padding: 0 4px; max-width: 100%; }
+  .wm-target { min-width: 220px; }
+  .wm-ib { flex: 0 0 34px; height: 30px; border: 1px solid var(--primary); border-radius: 6px; background: var(--bg1); cursor: pointer; }
+  .wm-ib:hover { background: var(--hover); }
+  .wm-opts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+  .wm-lab { display: inline-flex; align-items: center; gap: 6px; color: var(--t2); }
+  .wm-lab .wm-in { color: var(--t1); }
+  .wm-chk { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
+  .wm-chk input { accent-color: var(--primary); }
+  .wm-btns, .wm-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .wm-grow { flex: 1 1 auto; }
+  .wm-btn { height: 34px; padding: 0 14px; border-radius: 6px; border: 1px solid transparent; cursor: pointer; color: #fff; font-weight: 600; white-space: nowrap; }
+  .wm-btn.sm { height: 28px; padding: 0 10px; font-weight: 400; }
+  .wm-btn.primary { background: var(--primary); } .wm-btn.primary:hover { background: var(--primary-h); }
+  .wm-btn.secondary { background: var(--secondary); }
+  .wm-btn.success { background: var(--success); } .wm-btn.warning { background: var(--warning); } .wm-btn.danger { background: var(--danger); }
+  .wm-btn.outline { background: var(--bg1); color: var(--primary); border-color: var(--primary); }
+  .wm-btn.outline:hover { background: var(--hover); }
+  .wm-btn:disabled { background: #bbdefb; color: #fff; border-color: transparent; cursor: default; }
+  .wm-btn.secondary:disabled { background: #e0e4e6; }
+  .wm-table { max-height: 230px; }
+  .wm-table table { min-width: 720px; }
+  .wm-table th { background: var(--bg3); }
+  /* 全選與勾選格裡的 button 只為了鍵盤操作，外觀維持原工具的純文字。 */
+  .wm-table th > button, .wm-table td.wm-chkcell > button { font: inherit; color: inherit; background: none; border: 0; margin: 0; padding: 0; width: 100%; cursor: pointer; }
+  .wm-table td.wm-chkcell { cursor: pointer; }
+  .wm-table th:has(> [data-q="selAll"]) { cursor: pointer; }
+  .wm-table th > button:focus-visible, .wm-table td.wm-chkcell > button:focus-visible, .wm-table tr[tabindex]:focus-visible { outline: 1px dotted #000; outline-offset: -1px; border-radius: 0; }
+  .wm-path { color: var(--t2); font-size: 12px; min-height: 1.2em; }
+  .wm-editor { width: 100%; height: 170px; resize: vertical; padding: 8px; border: 1px solid var(--border); border-radius: 6px; font-family: Consolas, "Cascadia Mono", monospace !important; font-size: 12.5px; background: #fafafa; }
+  .wm-status { font-size: 12px; }
+  .wm-muted { color: var(--tm); font-size: 12px; }
+  .wm-log { border-top: 1px solid var(--border); background: var(--bg1); }
+  .wm-log-h { display: flex; justify-content: space-between; align-items: center; padding: 4px 10px; font-size: 12px; }
+  .wm-log-h button { border: 0; background: transparent; width: 26px; height: 22px; cursor: pointer; color: var(--t2); }
+  .wm-log-h button:hover { background: var(--hover); }
+  .wm-log-b { height: 120px; overflow: auto; padding: 4px 10px 8px; font-family: Consolas, "Cascadia Mono", monospace; font-size: 12px; white-space: pre-wrap; }
+  .wm-log-b[hidden] { display: none; }
+  .wm-log-b .ok { color: #22c55e; } .wm-log-b .err { color: #ef4444; } .wm-log-b .warn { color: #f59e0b; } .wm-log-b .info { color: #3b82f6; }
+  @container wm (max-width: 760px) {
+    .wm-app { flex-direction: column; }
+    .wm-side { flex: 0 0 auto; flex-direction: row; align-items: center; padding: 6px; border-right: 0; border-bottom: 1px solid var(--border); }
+    .wm-nav { display: flex; flex-wrap: wrap; padding: 0; }
+    .wm-dev { display: none; }
+    .wm-slots { grid-template-columns: minmax(0, 1fr); }
+    .wm-lab { flex-wrap: wrap; max-width: 100%; }
+    .wm-pages { padding: 14px 12px; }
+    .wm-target { min-width: 0; }
+  }
+</style>
+
+<script>
+  import { demoRoot, $, $$, esc, fill, sleep, pad, winDialog, rowKeys, refill } from './util';
+
+  const d = demoRoot<any>('wim');
+  if (d) {
+    const { el, t } = d;
+    const q = <E extends Element = HTMLElement>(k: string) => $<E>(el, `[data-q="${k}"]`);
+    const root = $(el, '.wm');
+    const ask = (title: string, body: string, yes: () => void, kind: 'question' | 'warn' = 'question') => winDialog(root, { title, kind, body, buttons: [{ label: t.yes, run: yes }, { label: t.no }] });
+    const info = (title: string, body: string, kind: 'info' | 'warn' | 'error' = 'info') => winDialog(root, { title, kind, body });
+
+    // ---------- 日誌 ----------
+    const logBox = q('log');
+    const log = (m: string) => {
+      const now = new Date();
+      const line = document.createElement('div');
+      line.className = m.trimStart().startsWith('✓') ? 'ok' : m.trimStart().startsWith('✗') ? 'err' : m.includes('⚠') ? 'warn' : '';
+      line.textContent = `[${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}] ${m}`;
+      logBox.append(line);
+      logBox.scrollTop = logBox.scrollHeight;
+    };
+    q('logMin').addEventListener('click', () => { logBox.hidden = !logBox.hidden; q('logMin').textContent = logBox.hidden ? '□' : '─'; });
+    q('logClear').addEventListener('click', () => { logBox.textContent = ''; });
+
+    // ---------- 側邊欄 ----------
+    $$(el, '[data-nav]').forEach((b) => b.addEventListener('click', () => {
+      $$(el, '[data-nav]').forEach((x) => x.classList.toggle('is-on', x === b));
+      $$(el, '[data-page]').forEach((p) => (p.hidden = p.dataset.page !== b.dataset.nav));
+      if (b.dataset.nav !== 'wim') refreshTargets();
+    }));
+
+    // ---------- WIM 掛載 ----------
+    const slots = [1, 2].map((n) => ({ n, card: $(el, `[data-slot="${n}"]`), mounted: false, busy: false }));
+    const fake = { wim: ['D:\\Demo\\WIM\\boot.wim', 'D:\\Demo\\WIM\\install.wim'], dir: ['D:\\Demo\\Mount1', 'D:\\Demo\\Mount2'] };
+    const images = [['1 - Microsoft Windows PE (x64)', '2 - Microsoft Windows Setup (x64)'], ['1 - Windows 11 Pro (Demo)']];
+    const f = (s: (typeof slots)[0], k: string) => $<HTMLInputElement & HTMLSelectElement>(s.card, `[data-f="${k}"]`);
+    // 照原程式：欄位都選好才能掛載，已掛載才能卸載；處理中整張卡片鎖住。
+    const updateButtons = (s: (typeof slots)[0]) => {
+      $<HTMLButtonElement>(s.card, '[data-act="mount"]').disabled = s.busy || s.mounted || !f(s, 'wim').value || !f(s, 'dir').value;
+      $<HTMLButtonElement>(s.card, '[data-act="unmount"]').disabled = s.busy || !s.mounted;
+      $<HTMLButtonElement>(s.card, '[data-act="fix"]').disabled = s.busy;
+      $$<HTMLButtonElement>(s.card, '[data-pick]').forEach((b) => (b.disabled = s.busy || s.mounted));
+    };
+    const setMounted = (s: (typeof slots)[0], on: boolean) => {
+      s.mounted = on;
+      const b = $(s.card, '[data-badge]');
+      b.textContent = on ? t.mounted : t.notMounted;
+      b.className = `wm-badge${on ? ' ok' : ''}`;
+      updateButtons(s);
+    };
+    slots.forEach((s, i) => {
+      $$<HTMLButtonElement>(s.card, '[data-pick]').forEach((b) => b.addEventListener('click', () => {
+        if (s.mounted || s.busy) return;
+        if (b.dataset.pick === 'wim') {
+          f(s, 'wim').value = fake.wim[i];
+          log(fill(t.log.pick, { n: s.n, p: fake.wim[i] }));
+          f(s, 'index').innerHTML = images[i].map((x) => `<option>${esc(x)}</option>`).join('');
+          log(fill(t.log.read, { n: s.n, c: images[i].length }));
+        } else {
+          f(s, 'dir').value = fake.dir[i];
+          log(fill(t.log.pickDir, { n: s.n, p: fake.dir[i] }));
+          log(fill(t.log.noMount, { n: s.n }));
+        }
+        updateButtons(s);
+      }));
+      updateButtons(s);
+      const btn = (a: string) => $<HTMLButtonElement>(s.card, `[data-act="${a}"]`);
+      const lock = (on: boolean) => { s.busy = on; updateButtons(s); };
+      btn('mount').addEventListener('click', async () => {
+        lock(true); btn('mount').textContent = t.mounting;
+        log(fill(t.log.mounting, { n: s.n }));
+        await sleep(1400);
+        btn('mount').textContent = t.mount;
+        log(fill(t.log.mountOk, { n: s.n }));
+        s.busy = false;
+        setMounted(s, true);
+        refreshTargets();
+      });
+      btn('unmount').addEventListener('click', () => {
+        const a = f(s, 'mode').value;
+        ask(t.confirmUnmountTitle, fill(t.confirmUnmount, { a }), async () => {
+          lock(true); btn('unmount').textContent = t.unmounting;
+          log(fill(t.log.unmounting, { n: s.n, a }));
+          await sleep(1100);
+          btn('unmount').textContent = t.unmount;
+          log(fill(t.log.unmountOk, { n: s.n }));
+          s.busy = false;
+          setMounted(s, false);
+          refreshTargets();
+        });
+      });
+      btn('fix').addEventListener('click', async () => {
+        lock(true); btn('fix').textContent = t.fixing;
+        log(fill(t.log.fixing, { n: s.n }));
+        await sleep(1000);
+        btn('fix').textContent = t.fix;
+        log(fill(t.log.fixOk, { n: s.n }));
+        lock(false);
+      });
+    });
+
+    // ---------- 驅動管理 ----------
+    type Drv = { name: string; inf: string; provider: string; version: string; date: string; cls: string; checked: boolean };
+    const baseDrivers = (): Drv[] => [
+      ['oem0.inf', 'demo_net.inf', 'Demo Network Inc.', '12.19.2.45', '2025/08/14', 'Net'],
+      ['oem1.inf', 'demo_storage.inf', 'Demo Storage Corp.', '19.5.0.1037', '2025/06/02', 'SCSIAdapter'],
+      ['oem2.inf', 'demo_usb.inf', 'Demo USB Ltd.', '3.1.0.12', '2024/11/20', 'USB'],
+      ['oem3.inf', 'demo_chipset.inf', 'Demo Chipset Co.', '10.1.19.6', '2025/02/10', 'System'],
+      ['oem4.inf', 'demo_wifi.inf', 'Demo Wireless Inc.', '23.60.0.7', '2025/09/30', 'Net'],
+      ['oem5.inf', 'demo_touchpad.inf', 'Demo Input Co.', '1.4.0.0', '2025/04/18', 'HIDClass'],
+    ].map(([name, inf, provider, version, date, cls]) => ({ name, inf, provider, version, date, cls, checked: false }));
+    const driverSets: Record<string, Drv[]> = {};
+    let curTarget = '';
+    let selRow = -1;
+    let filter = '';
+    let drvBusy = false;
+    const targets = () => slots.filter((s) => s.mounted).map((s) => `WIM#${s.n}: ${f(s, 'dir').value}`);
+    const refreshTargets = () => {
+      const opts = targets();
+      ['target', 'scrTarget'].forEach((k) => {
+        const sel = q<HTMLSelectElement>(k);
+        const prev = sel.value;
+        sel.innerHTML = opts.length ? opts.map((o) => `<option>${esc(o)}</option>`).join('') : `<option value="">${esc(t.noTarget)}</option>`;
+        if (opts.includes(prev)) sel.value = prev;
+      });
+      loadDrivers();
+      loadScript();
+    };
+    const drivers = () => driverSets[curTarget] ?? [];
+    const drawDrivers = () => {
+      const list = drivers().map((x, i) => [x, i] as const).filter(([x]) => !filter || `${x.name} ${x.inf} ${x.provider} ${x.cls}`.toLowerCase().includes(filter));
+      refill(q<HTMLTableSectionElement>('drivers'), list.map(([x, i]) => `<tr data-i="${i}" tabindex="0" aria-selected="${i === selRow}" class="${i === selRow ? 'is-sel' : ''}"><td class="c wm-chkcell" data-chk><button type="button" aria-pressed="${x.checked}" aria-label="${esc(fill(t.checkRow, { n: x.name }))}">${x.checked ? '☑' : '☐'}</button></td><td>${esc(x.name)}</td><td>${esc(x.inf)}</td><td>${esc(x.provider)}</td><td>${esc(x.version)}</td><td>${esc(x.date)}</td><td>${esc(x.cls)}</td></tr>`).join(''));
+      const all = drivers().length > 0 && drivers().every((x) => x.checked);
+      q('selAll').textContent = all ? '☑' : '☐';
+      q('selAll').setAttribute('aria-pressed', String(all));
+    };
+    const loadDrivers = () => {
+      const v = q<HTMLSelectElement>('target').value;
+      if (!v) { curTarget = ''; drawDrivers(); return; }
+      if (v === curTarget) return;
+      curTarget = v;
+      selRow = -1;
+      driverSets[v] ||= baseDrivers();
+      log(t.log.readDrivers);
+      log(fill(t.log.loaded, { c: driverSets[v].length }));
+      drawDrivers();
+    };
+    q('target').addEventListener('change', loadDrivers);
+    q('drvRefresh').addEventListener('click', () => { if (!curTarget) { info(t.hint, t.needTarget, 'warn'); return; } log(t.log.readDrivers); log(fill(t.log.loaded, { c: drivers().length })); drawDrivers(); });
+    q('drvSearchBtn').addEventListener('click', () => { filter = q<HTMLInputElement>('drvSearch').value.trim().toLowerCase(); log(fill(t.log.search, { s: filter })); drawDrivers(); });
+    q('drivers').addEventListener('click', (e) => {
+      const tr = (e.target as HTMLElement).closest<HTMLElement>('tr');
+      if (!tr) return;
+      const i = Number(tr.dataset.i);
+      if ((e.target as HTMLElement).closest('[data-chk]')) drivers()[i].checked = !drivers()[i].checked;
+      else selRow = i;
+      drawDrivers();
+    });
+    rowKeys(q('drivers'));
+    // 點到全選格的留白也算按全選（跟原本整格可點一致）
+    const selAllTh = q('selAll').closest('th')!;
+    selAllTh.addEventListener('click', (e) => { if (e.target === selAllTh) q('selAll').click(); });
+    q('selAll').addEventListener('click', () => { const all = !drivers().every((x) => x.checked); drivers().forEach((x) => (x.checked = all)); drawDrivers(); });
+    q('extract').addEventListener('click', async () => {
+      if (drvBusy) return;
+      if (!curTarget) { info(t.hint, t.needTarget, 'warn'); return; }
+      const sel = drivers().filter((x) => x.checked);
+      if (!sel.length) { info(t.hint, t.needCheck); return; }
+      drvBusy = true;
+      const out = 'D:\\Demo\\DriverExport';
+      log(fill(t.log.extracting, { c: sel.length, p: out }));
+      for (let k = 0; k < sel.length; k++) { await sleep(300); log(`  ✓ [${k + 1}/${sel.length}] ${sel[k].name}`); }
+      log(fill(t.log.extractDone, { c: sel.length }));
+      drvBusy = false;
+      ask(t.done, fill(t.extractAsk, { c: sel.length, p: out }), () => info(t.hint, fill(t.openLocMsg, { p: out })));
+    });
+    q('add').addEventListener('click', () => {
+      if (drvBusy) return;
+      if (!curTarget) { info(t.hint, t.needTarget, 'warn'); return; }
+      const target = curTarget;
+      const install = async (src: string, n: number) => {
+        drvBusy = true;
+        log(fill(t.log.installing, { p: src }));
+        await sleep(1200);
+        const list = driverSets[target];
+        const next = list.length;
+        for (let k = 0; k < n; k++) list.push({ name: `oem${next + k}.inf`, inf: k ? 'demo_card_reader.inf' : 'demo_audio.inf', provider: k ? 'Demo Reader Co.' : 'Demo Audio Ltd.', version: k ? '10.0.2.1' : '6.0.9.1', date: '2025/10/01', cls: k ? 'SDHost' : 'MEDIA', checked: false });
+        log(t.log.installed);
+        drvBusy = false;
+        drawDrivers();
+        info(t.done, t.installedMsg);
+      };
+      winDialog(root, { title: t.addTitle, kind: 'question', body: t.addAsk, buttons: [{ label: t.yes, run: () => install('D:\\Demo\\Drivers', 2) }, { label: t.no, run: () => install('D:\\Demo\\Drivers\\audio\\demo_audio.inf', 1) }] });
+    });
+    q('remove').addEventListener('click', () => {
+      if (drvBusy) return;
+      if (!curTarget) { info(t.hint, t.needTarget, 'warn'); return; }
+      const target = curTarget;
+      const sel = drivers().filter((x) => x.checked);
+      if (!sel.length) { info(t.hint, t.needSel, 'warn'); return; }
+      ask(t.confirm, fill(t.removeAsk, { c: sel.length }), async () => {
+        drvBusy = true;
+        log(fill(t.log.removing, { c: sel.length }));
+        for (let k = 0; k < sel.length; k++) { await sleep(300); log(`  ✓ [${k + 1}/${sel.length}] ${sel[k].name}`); }
+        driverSets[target] = driverSets[target].filter((x) => !sel.includes(x));
+        selRow = -1;
+        log(fill(t.log.removeDone, { c: sel.length }));
+        drvBusy = false;
+        drawDrivers();
+        info(t.done, fill(t.removedMsg, { c: sel.length }));
+      }, 'warn');
+    });
+    q('details').addEventListener('click', () => {
+      const x = drivers()[selRow];
+      if (!x) { info(t.hint, t.needOne); return; }
+      info(t.detailTitle, `${t.cols.name}: ${x.name}\n${t.cols.inf}: ${x.inf}\n${t.cols.provider}: ${x.provider}\n${t.cols.version}: ${x.version}\n${t.cols.date}: ${x.date}\n${t.cols.cls}: ${x.cls}`);
+    });
+    q('export').addEventListener('click', () => {
+      if (!curTarget) { info(t.hint, t.needTarget, 'warn'); return; }
+      const p = 'D:\\Demo\\DriverExport\\driver_list.csv';
+      log(fill(t.log.exported, { p }));
+      info(t.done, t.exportedMsg);
+    });
+
+    // ---------- 腳本管理 ----------
+    const startnet = 'wpeinit\n@echo off\necho Demo WinPE environment is ready.\nrem X:\\Tools\\demo_tool.exe /auto\n';
+    const scripts: Record<string, { text: string; backup?: string }> = {};
+    let scrKey = '';
+    let dirty = false;
+    const editor = q<HTMLTextAreaElement>('editor');
+    const scrPath = () => `${scrKey.split(': ')[1]}\\Windows\\System32\\startnet.cmd`;
+    const status = (s: string, color = '') => { const x = q('scrStatus'); x.textContent = s; x.style.color = color; };
+    const loadScript = () => {
+      const v = q<HTMLSelectElement>('scrTarget').value;
+      if (!v) { scrKey = ''; editor.value = ''; q('path').textContent = ''; status(''); return; }
+      if (v === scrKey) return;
+      scrKey = v;
+      scripts[v] ||= { text: startnet };
+      editor.value = scripts[v].text;
+      dirty = false;
+      status('');
+      q('path').textContent = `📁 ${scrPath()}`;
+      log(fill(t.log.loadedFile, { p: scrPath() }));
+    };
+    q('scrTarget').addEventListener('change', loadScript);
+    q('scrRefresh').addEventListener('click', () => { refreshTargets(); });
+    q('openLoc').addEventListener('click', () => { if (!scrKey) { info(t.hint, t.needTarget, 'warn'); return; } info(t.hint, fill(t.openLocMsg, { p: scrPath().replace(/\\startnet\.cmd$/, '') })); });
+    editor.addEventListener('input', () => { if (!scrKey) return; dirty = true; status(t.modified, '#ffa500'); });
+    const save = () => {
+      if (!scrKey) { info(t.hint, t.needTarget, 'warn'); return; }
+      scripts[scrKey].text = editor.value;
+      dirty = false;
+      status(t.savedTag, '#4caf50');
+      log(fill(t.log.saved, { p: scrPath() }));
+      setTimeout(() => { if (!dirty) status(''); }, 2000);
+    };
+    q('save').addEventListener('click', save);
+    editor.addEventListener('keydown', (e) => { if (e.ctrlKey && e.key.toLowerCase() === 's') { e.preventDefault(); save(); } });
+    q('reload').addEventListener('click', () => {
+      if (!scrKey) { info(t.hint, t.needTarget, 'warn'); return; }
+      const go = () => { editor.value = scripts[scrKey].text; dirty = false; status(''); log(fill(t.log.loadedFile, { p: scrPath() })); };
+      dirty ? ask(t.confirm, t.reloadAsk, go) : go();
+    });
+    q('backup').addEventListener('click', () => {
+      if (!scrKey) { info(t.hint, t.needTarget, 'warn'); return; }
+      scripts[scrKey].backup = editor.value;
+      const p = `${scrPath()}.bak`;
+      log(fill(t.log.backup, { p }));
+      info(t.done, fill(t.backupMsg, { p }));
+    });
+    q('restore').addEventListener('click', () => {
+      if (!scrKey) { info(t.hint, t.needTarget, 'warn'); return; }
+      const b = scripts[scrKey].backup;
+      if (b === undefined) { info(t.hint, t.noBackup, 'warn'); return; }
+      ask(t.confirm, t.restoreAsk, () => { editor.value = b; scripts[scrKey].text = b; dirty = false; status(''); log(t.log.restored); info(t.done, t.restoredMsg); }, 'warn');
+    });
+
+    log(t.log.version);
+    refreshTargets();
+  }
+</script>

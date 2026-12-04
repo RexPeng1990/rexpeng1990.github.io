@@ -1,0 +1,59 @@
+{
+  "project_name": "Rex Peng 作品集網站",
+  "repo_root": ".",
+  "github_repo": "RexPeng1990/rexpeng1990.github.io",
+  "default_branch": "main",
+  "owner_language": "Traditional Chinese (Taiwan usage)",
+  "timezone_label": "台北",
+  "timezone_id": "Taipei Standard Time",
+  "starter_repo": "RexPeng1990/agent-workflow-starter",
+  "skill_prefix": "pf",
+  "collaboration": "parallel",
+  "nested_run_approval": true,
+  "quality_command": "npm run build",
+  "quality_command_strict": null,
+  "format_command": null,
+  "dependency_sync_command": "npm ci",
+  "high_risk_areas": "公開頁面上的個人資訊與工作相關描述（可能洩漏機密）、部署設定（`.github/workflows/`、`astro.config.mjs`）",
+  "high_risk_operations": "changing GitHub Pages settings, a custom domain, or any repository's visibility; adding a link to a repository that is private; or publishing personal contact details that are not already on the site",
+  "operational_changes": "editing the deployment workflow (`.github/workflows/deploy.yml`), changing `site` or `base` in `astro.config.mjs`, renaming or removing a published page URL, or manually triggering a deployment. Every update to `main` deploys the public site",
+  "domain_invariants": [
+    "Every piece of visible text exists in both `zh` and `en`, and the two say the same thing. This includes text inside interactive demos.",
+    "Only verified facts are published. Read the project's README or code before describing it, or use facts the owner states directly; never exaggerate or invent numbers.",
+    "A private repository gets no link (`repo` stays empty) and no note about it on the page; only public repositories show a source link.",
+    "Work-related tools never show customer names, product model codes, internal servers, or anything confidential.",
+    "The repository is treated as public: no sensitive data may exist anywhere in it, including source code, comments, docs, configuration and every commit in the Git history, not only on rendered pages. Sensitive data means credentials, keys and tokens; customer, employer-internal or supplier names; part numbers and model codes; internal hosts, IPs, paths and file names; and internal details such as how a former team's tool stored its secrets. The site only shows each project's interface and a plain description, so anything real is replaced with fake data or a neutral wording. Removing it from history is a history rewrite and needs the owner's approval under \"Autonomy and approval boundary\".",
+    "Interactive demos are front-end shells only: no backend, no external API calls, all data fake and labelled as demo data on the page.",
+    "Fake data uses obviously fictional names (`DEMO-1001`, `fs-demo-01`), never real work servers, part numbers, customers or file names. Demos of personal stock projects may use well-known listed companies (such as TSMC or NVIDIA), but their prices, scores, labels and events stay made up and the page's demo notice covers them; work-related tool demos never use real company names.",
+    "A project whose feature is not implemented yet says in its `demoNote` (in `src/data/details.ts`) that the demo is illustrative."
+  ],
+  "extra_quality_rules": [
+    "CI and deployment candidates use `npm ci && npm run build`, the same clean install and build that `.github/workflows/deploy.yml` runs.",
+    "There is no test suite, linter or type-check command yet; do not report one as passed.",
+    "Changes to layout, styles or interactive demos are also checked in the running site (`npm run dev`) at 390 px and desktop width, in both Chinese and English (`docs/DEVELOPMENT.md` §3)."
+  ],
+  "extra_verification": "CI 與部署候選使用和 `.github/workflows/deploy.yml` 相同的乾淨安裝加建置：\n\n```text\nnpm ci && npm run build\n```\n\n建置後再跑 `npm run check`（`scripts/check-dist.mjs`）檢查產出的頁面：分享預覽標籤、頁內錨點、\nid 與換頁轉場名稱不重複、中英頁介面元素數量一致、跳到主要內容、首頁縮圖、上一個／下一個專案與 404 頁。\n除了這兩道，沒有測試、lint 或型別檢查指令；不得宣稱跑過不存在的檢查。改到互動展示的畫面時，\n用 `scripts/make-thumbs.ps1` 重新產生首頁縮圖，並核對 `src/data/demoTips.ts` 的提示仍然符合畫面。\n\n改到版面、樣式或互動展示時，另外用 `npm run dev`（http://localhost:4321）在實際頁面檢查：\n手機寬度 390px 與桌機寬度各一次，中文（`/`）與英文（`/en/`）首頁都看，改到專案詳細頁\n就加看對應的 `/projects/<slug>/` 與 `/en/projects/<slug>/`。互動展示要實際操作一次，確認\n「示範資料」標示仍在、主控台沒有錯誤。",
+  "additions": {
+    "AGENTS.md": {
+      "Domain invariants": [
+        "- This is a public job-seeking portfolio. A change that touches one of the rules above is high risk in `docs/DEVELOPMENT.md`."
+      ]
+    },
+    "docs/DEVELOPMENT.md": {
+      "技能觸發與完成證據": [
+        "- 新增或改動版面、樣式或互動展示的外觀與操作時，載入 `ui-ux-pro-max` 檢查無障礙、觸控、版面與視覺層級，發現記在 issue 並依第 4 節處置；照原工具重建的展示外觀不必改成網站風格。"
+      ]
+    },
+    "docs/agents/issue-tracker.md": {
+      "Triage labels": [
+        "This repository currently has only the GitHub default labels, so `wontfix` is the only one above that exists. Create a missing label with `gh label create <name>` the first time it is needed."
+      ]
+    }
+  },
+  "kit": {
+    "repo": "RexPeng1990/agent-workflow-starter",
+    "commit": "26b1bba",
+    "applied": "2026-12-03",
+    "skills_skipped": []
+  }
+}

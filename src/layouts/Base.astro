@@ -1,0 +1,177 @@
+---
+// 字型從本站提供，訪客瀏覽器不連第三方（GDPR：不把 IP 交給 Google）
+import '@fontsource-variable/archivo/wdth.css';
+import '@fontsource/noto-sans-tc/400.css';
+import '@fontsource/noto-sans-tc/500.css';
+import '@fontsource/noto-sans-tc/700.css';
+import type { Lang } from '../data/site';
+import { ui, profile } from '../data/site';
+import ogStamp from '../data/og-image.json';
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+interface Props {
+  lang: Lang;
+  /** 不給就用網站標題 */
+  title?: string;
+  description?: string;
+  /** 這一頁在中文與英文版的路徑，例如 { zh: '/projects/x/', en: '/en/projects/x/' } */
+  paths?: { zh: string; en: string };
+}
+const { lang, title = ui.title[lang], description = profile.intro[lang], paths = { zh: '/', en: '/en/' } } = Astro.props;
+const other: Lang = lang === 'zh' ? 'en' : 'zh';
+// 分享預覽圖是 public/ 裡的靜態圖，中英各一張，由 scripts/make-og-image.ps1 產生。
+// 圖上的字是產圖當下的 site.ts；文字改了卻沒重產，圖和 og:image:alt 會說不一樣的話，所以直接讓建置失敗
+const stale = (['name', 'zh', 'en'] as const).filter((k) =>
+  k === 'name' ? ogStamp.name !== profile.name : ogStamp[k].line !== ui.shareLine[k],
+);
+if (stale.length) {
+  throw new Error(`分享預覽圖的文字和 src/data/site.ts 不一致（${stale.join(', ')}），請執行 scripts/make-og-image.ps1 重新產生。`);
+}
+// 圖檔本身也要是產圖腳本留下的那一張（避免產圖失敗後留下缺圖或白圖，或手動換圖）
+for (const l of ['zh', 'en'] as const) {
+  const file = join(process.cwd(), 'public', `og-${l}.png`);
+  const hash = existsSync(file) ? createHash('sha256').update(readFileSync(file)).digest('hex').slice(0, 12) : 'missing';
+  if (hash !== ogStamp[l].hash) {
+    throw new Error(`public/og-${l}.png 和 src/data/og-image.json 記錄的不是同一張圖，請執行 scripts/make-og-image.ps1 重新產生。`);
+  }
+}
+// 網址帶圖檔雜湊，換圖後社群平台會當成新圖重新抓取
+const ogImage = new URL(`/og-${lang}.png?v=${ogStamp[lang].hash}`, Astro.site);
+const ogImageAlt = `${profile.name}${lang === 'zh' ? '：' : ': '}${ui.shareLine[lang]}`;
+---
+<!doctype html>
+<html lang={ui.htmlLang[lang]}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={new URL(paths[lang], Astro.site)} />
+    <meta property="og:locale" content={ui.ogLocale[lang]} />
+    <meta property="og:locale:alternate" content={ui.ogLocale[other]} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={ogImageAlt} />
+    <link rel="alternate" hreflang="zh-Hant" href={new URL(paths.zh, Astro.site)} />
+    <link rel="alternate" hreflang="en" href={new URL(paths.en, Astro.site)} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <!-- 滑鼠停在站內連結上（或按下去）時，瀏覽器先在背景把那一頁準備好，點下去幾乎立刻換頁，
+         換頁轉場就不會卡在等新頁載入。只有支援 Speculation Rules 的瀏覽器會用，其他瀏覽器照常換頁 -->
+    <script type="speculationrules" is:inline>
+      {
+        "prerender": [
+          {
+            "where": { "and": [{ "href_matches": "/*" }, { "not": { "selector_matches": "a[target], a[download], a[href^='mailto:']" } }] },
+            "eagerness": "moderate"
+          }
+        ]
+      }
+    </script>
+    <!-- 先標上 .js，進場動畫才會在第一次繪製前把還沒捲到的段落藏起來；沒有腳本時內容直接顯示。
+         瀏覽器按上一頁時可能自己放棄換頁轉場，這裡接住那個 promise，不讓它變成主控台錯誤（換頁本身不受影響） -->
+    <script is:inline>
+      document.documentElement.classList.add('js');
+      // 上次按過「暫停動畫」就沿用，避免頁面先動一下才停
+      try {
+        if (localStorage.getItem('motion') === 'paused') document.documentElement.classList.add('motion-paused');
+      } catch (e) {
+        // 瀏覽器不讓讀 localStorage（例如隱私模式）時就照預設播放動畫
+      }
+      (function () {
+        var ignore = function () {};
+        var settle = function (e) {
+          var t = e.viewTransition;
+          if (!t) return;
+          t.ready.catch(ignore);
+          t.finished.catch(ignore);
+          t.updateCallbackDone.catch(ignore);
+          // 上一頁／下一頁不做轉場（瀏覽器在這種情況常會中途放棄）
+          var a = e.activation || (window.navigation && navigation.activation);
+          if (a && a.navigationType === 'traverse') t.skipTransition();
+        };
+        addEventListener('pageswap', settle);
+        addEventListener('pagereveal', settle);
+      })();
+    </script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">{ui.skipToMain[lang]}</a>
+    <slot />
+  </body>
+</html>
+
+<style is:global>
+  :root {
+    /* 淺色星際：月光白底、深藍墨色 */
+    --paper: #f3f5fa;
+    --ink: #16263a;
+    --steel: #5e6b7a;
+    --rule: #c6ced6;
+    /* 星雲紫：裝飾用 --nebula，文字用 --nebula-ink（在 --paper 上對比約 6:1） */
+    --nebula: #5b5bd6;
+    --nebula-ink: #4b4bc4;
+    --orbit: #c9d2e3;
+    --panel: #ffffff;
+    --tag: #f4c430;
+    --tag-edge: #d9a90f;
+    --pass: #2f7a57;
+    /* 只用在互動展示裡的失敗與警告狀態 */
+    --fail: #a63d2f;
+    --warn: #8a5a00;
+    --sheet: #f9fafb;
+    --sans: 'Archivo Variable', 'Noto Sans TC', system-ui, sans-serif;
+    --mono: ui-monospace, 'Cascadia Mono', Consolas, 'Noto Sans TC', monospace;
+    --step--1: 0.875rem;
+    --step-0: 1.0625rem;
+    --step-1: 1.3rem;
+    --step-2: 1.75rem;
+    --measure: 64ch;
+    /* 版面寬度：填滿常見的 16:9 寬螢幕（最多約 1600px），兩側留白隨螢幕縮放；段落行寬仍由 --measure 限制 */
+    --page-max: 100rem;
+    --gutter: clamp(1rem, 4vw, 4rem);
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: var(--step-0);
+    line-height: 1.65;
+    font-kerning: normal;
+  }
+  :lang(en) body, body:lang(en) { line-height: 1.55; }
+  a { color: inherit; text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
+  a:hover { text-decoration-thickness: 2px; }
+  :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; border-radius: 2px; }
+
+  /* 換頁轉場：瀏覽器支援時，首頁的專案名稱會平順地變成詳細頁的大標題；不支援就照常換頁 */
+  @view-transition { navigation: auto; }
+  ::view-transition-group(*) { animation-duration: 0.45s; animation-timing-function: cubic-bezier(0.3, 0.8, 0.2, 1); }
+  /* 頁內錨點平滑捲動，並讓出頂端固定導覽列的高度 */
+  html { scroll-behavior: smooth; }
+  section[id], div[id='work'] { scroll-margin-top: 5.5rem; }
+
+  /* 進場淡入：只在腳本標上 .js 且沒開減少動態效果時才先藏起來；
+     腳本萬一沒跑，2.5 秒後自己顯示，內容不會永遠看不到 */
+  @media (prefers-reduced-motion: no-preference) {
+    .js .reveal:not(.in) { opacity: 0; transform: translateY(18px); animation: reveal-fallback 0.6s ease 2.5s forwards; }
+    .reveal { transition: opacity 0.7s ease, transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1); }
+  }
+  @keyframes reveal-fallback { to { opacity: 1; transform: none; } }
+  /* 列印時不管有沒有捲到，內容都要印出來 */
+  @media print { .reveal { opacity: 1 !important; transform: none !important; } }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+    html { scroll-behavior: auto; }
+    @view-transition { navigation: none; }
+  }
+</style>

@@ -1,0 +1,199 @@
+---
+// ISO SHA-256 驗證工具介面重建：主控台輸出的文字、顏色與段落照原專案的 PowerShell 腳本，
+// 報表檔名與內容格式也照原樣。示範資料皆為虛構，雜湊值是假的，不會真的讀檔或計算。
+import DemoFrame from './DemoFrame.astro';
+import type { Lang } from '../../data/site';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+
+const text = {
+  zh: {
+    frame: 'ISO SHA-256 驗證工具（PowerShell 主控台）',
+    scenario: '示範資料夾：', allPass: '6 個 ISO 全部正確', withFail: '6 個 ISO，其中 1 個不符、1 個缺少 .sha256',
+    parallel: 'config.ini 的 ParallelCount：', run: '▶ 執行工具', logs: '產生的報表：', openLog: '開啟 {name}',
+    note: '下方先顯示一次跑完的結果，按「執行工具」可重跑。', notepad: '記事本',
+  },
+  en: {
+    frame: 'ISO SHA-256 Validator (PowerShell console)',
+    scenario: 'Demo folder:', allPass: '6 ISOs, all correct', withFail: '6 ISOs, one mismatch and one missing .sha256',
+    parallel: 'ParallelCount in config.ini:', run: '▶ Run the tool', logs: 'Reports written:', openLog: 'Open {name}',
+    note: 'The console starts with a finished run; press Run to run it again.', notepad: 'Notepad',
+  },
+}[lang];
+---
+<DemoFrame name="iso" title={text.frame} lang={lang} t={text} bare>
+  <div class="demo-ctl">
+    <label>{text.scenario} <select data-q="scenario"><option value="fail">{text.withFail}</option><option value="pass">{text.allPass}</option></select></label>
+    <label>{text.parallel} <select data-q="par">{[1, 2, 3, 4, 5].map((n) => <option selected={n === 3}>{n}</option>)}</select></label>
+    <button type="button" data-q="run">{text.run}</button>
+    <span>{text.note}</span>
+  </div>
+  <div class="tk-desk iso-desk">
+    <div class="win-frame iso-win">
+      <div class="win-title"><span>Windows PowerShell</span><span class="win-caps"><i>—</i><i>☐</i><i>✕</i></span></div>
+      <pre class="iso-con" data-q="con" aria-live="polite"></pre>
+    </div>
+    <div class="iso-logs" data-q="logs" hidden><span>{text.logs}</span></div>
+  </div>
+</DemoFrame>
+
+<style is:global>
+  /* 主控台的長行在窄螢幕要在視窗內捲動，不能把整頁撐寬 */
+  .iso-desk { gap: 10px; grid-template-columns: minmax(0, 1fr); }
+  .iso-win { max-width: 860px; position: relative; }
+  .iso-con {
+    margin: 0; height: 430px; overflow: auto; padding: 6px 8px; background: #012456; color: #eeedf0;
+    font-family: Consolas, "Cascadia Mono", "Courier New", monospace; font-size: 12.5px; line-height: 1.35; white-space: pre;
+  }
+  .iso-con .c-cyan { color: #61d6d6; } .iso-con .c-gray { color: #cccccc; } .iso-con .c-dgray { color: #767676; }
+  .iso-con .c-yellow { color: #f9f1a5; } .iso-con .c-green { color: #16c60c; } .iso-con .c-red { color: #e74856; }
+  .iso-con .c-white { color: #f2f2f2; } .iso-con .c-mag { color: #b4009e; }
+  .iso-con .cursor { animation: iso-blink 1s steps(1) infinite; }
+  @keyframes iso-blink { 50% { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .iso-con .cursor { animation: none; } }
+  .iso-logs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 0.8rem; }
+  .iso-logs[hidden] { display: none; }
+  .iso-logs button { font: inherit; background: #fff; border: 1px solid #8a8a8a; padding: 0.15rem 0.6rem; cursor: pointer; font-family: Consolas, monospace; }
+  .iso-note { margin: 0; font-family: Consolas, "Courier New", monospace; font-size: 12px; white-space: pre; overflow: auto; max-height: 300px; }
+</style>
+
+<script>
+  import { demoRoot, $, esc, fill, sleep, fakeHex, winDialog, pad } from './util';
+
+  const d = demoRoot<any>('iso');
+  if (d) {
+    const { el, t } = d;
+    const q = <E extends Element = HTMLElement>(k: string) => $<E>(el, `[data-q="${k}"]`);
+    const con = q('con');
+    const root = 'D:\\Demo\\ISO';
+    type Item = { path: string; sec: number; result: 'pass' | 'mismatch' | 'nosha' };
+    const files = (fail: boolean): Item[] => [
+      { path: 'Image_01\\Demo_Image_01.iso', sec: 48, result: 'pass' },
+      { path: 'Image_02\\Demo_Image_02.iso', sec: 62, result: 'pass' },
+      { path: 'Image_03\\Demo_Image_03.iso', sec: 35, result: fail ? 'nosha' : 'pass' },
+      { path: 'Image_04\\Demo_Image_04.iso', sec: 71, result: 'pass' },
+      { path: 'Image_05\\Demo_Image_05.iso', sec: 55, result: 'pass' },
+      { path: 'Image_06\\Demo_Image_06.iso', sec: 44, result: fail ? 'mismatch' : 'pass' },
+    ];
+
+    let line: HTMLElement | null = null;
+    const out = (s: string, c = 'white', newline = true) => {
+      if (!line) { line = document.createElement('div'); con.append(line); }
+      const span = document.createElement('span');
+      span.className = `c-${c}`;
+      span.textContent = s;
+      line.append(span);
+      if (newline) { if (!line.textContent) line.textContent = ' '; line = null; }
+      con.scrollTop = con.scrollHeight;
+    };
+    const status = document.createElement('div');
+    const setStatus = (s: string) => { status.innerHTML = s ? `<span class="c-yellow">${esc(s)}</span>` : ''; if (s) con.append(status); else status.remove(); con.scrollTop = con.scrollHeight; };
+    const hr = (c = 'cyan') => out('============================================', c);
+    const clock = (ms: number) => { const s = Math.floor(ms / 1000); return `${pad(Math.floor(s / 3600))}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`; };
+
+    let running = false;
+    // instant：開頁時直接印出一次跑完的結果，不播動畫
+    const run = async (instant = false) => {
+      if (running) return;
+      running = true;
+      const wait = (ms: number) => (instant ? Promise.resolve() : sleep(ms));
+      q<HTMLButtonElement>('run').disabled = true;
+      q('logs').hidden = true;
+      $$logs().forEach((b) => b.remove());
+      con.textContent = '';
+      line = null;
+      const par = Number(q<HTMLSelectElement>('par').value);
+      const items = files(q<HTMLSelectElement>('scenario').value === 'fail');
+      out(`${root}\\ISO_SHA256_Tool>go.cmd`, 'white');
+      out('');
+      hr(); out('   ISO SHA256 Validation Tool v2026.1.14', 'cyan'); out('   (Parallel Processing Edition)', 'cyan');
+      out('--------------------------------------------', 'dgray'); out('   Developed by RexPeng', 'dgray'); hr(); out('');
+      await wait(250);
+      out('[Info] Reading config...', 'gray');
+      out(`[Auto] ISO Root (parent of tool): ${root}`, 'yellow');
+      out('[Auto] Searching for HashTool.exe ...', 'yellow');
+      await wait(250);
+      out(`[Auto] Found: ${root}\\ISO_SHA256_Tool\\HashTool.exe`, 'green');
+      out(`[Config] Parallel Jobs: ${par}`, 'yellow');
+      out('');
+      out('[Info] Searching for ISO files...', 'gray');
+      await wait(300);
+      out(`[Info] Found ${items.length} ISO file(s)`, 'green');
+      out('');
+      hr(); out('   Processing ISO Files', 'cyan'); hr(); out('');
+
+      // 依 ParallelCount 模擬同時處理；磁碟讀取在 3～4 個同時進行後就不再變快。
+      const speed = Math.min(par, 3.5);
+      const results: (Item & { calc: string; exp: string; reason: string })[] = [];
+      let done = 0, sim = 0, spin = 0, next = 0;
+      const running2: { item: Item; left: number }[] = [];
+      const fill2 = () => { while (running2.length < par && next < items.length) { const it = items[next++]; if (it.result === 'nosha') { done++; results.push({ ...it, calc: '', exp: '', reason: 'SHA256 file not found' }); setStatus(''); out(`${`[${done}/${items.length}]`.padEnd(10)} [FAIL] `, 'red', false); out(`${it.path} - SHA256 file not found`, 'white'); continue; } running2.push({ item: it, left: it.sec }); } };
+      fill2();
+      while (running2.length) {
+        const share = speed / running2.length;
+        const step = Math.min(...running2.map((r) => r.left / share));
+        sim += step * 1000;
+        running2.forEach((r) => (r.left -= step * share));
+        const fin = running2.filter((r) => r.left <= 1e-6);
+        if (!instant) for (let k = 0; k < 4; k++) { setStatus(`  ${'|/-\\'[spin++ % 4]}  Processing ${running2.length} file(s)...`); await sleep(110); }
+        for (const r of fin) {
+          running2.splice(running2.indexOf(r), 1);
+          done++;
+          const seed = items.indexOf(r.item) + 11;
+          const exp = fakeHex(seed);
+          const bad = r.item.result === 'mismatch';
+          const calc = bad ? fakeHex(seed + 97) : exp;
+          setStatus('');
+          const prog = `[${done}/${items.length}]`.padEnd(10);
+          if (bad) {
+            results.push({ ...r.item, calc, exp, reason: 'Hash mismatch' });
+            out(`${prog} [FAIL] `, 'red', false); out(`${r.item.path} - Hash mismatch`, 'white');
+            out(`           Calculated: ${calc}`, 'gray'); out(`           Expected:   ${exp}`, 'gray');
+          } else {
+            results.push({ ...r.item, calc, exp, reason: 'Hash matched' });
+            out(`${prog} [PASS] `, 'green', false); out(r.item.path, 'white');
+          }
+        }
+        fill2();
+      }
+      setStatus('');
+      const pass = results.filter((r) => r.reason === 'Hash matched');
+      const fail = results.filter((r) => r.reason !== 'Hash matched');
+      out('');
+      hr(); out('   Generating Report', 'cyan'); hr();
+      const total = items.length;
+      const elapsed = Math.round(sim + 2318);
+      const now = new Date();
+      const ts = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+      const header = (kind: string, n: number) => `=====================================\nISO SHA256 Validation Report - ${kind.toUpperCase()}\nTotal: ${total} | ${kind}: ${n}\nTime: ${ts}\nISO Root: ${root}\nTotal Time: ${clock(elapsed)}\n=====================================\n\n`;
+      const block = (r: any, kind: string) => `[${kind}] ${r.path}\n  SHA256 File: ${r.reason === 'SHA256 file not found' ? '' : r.path.replace(/\.iso$/, '.sha256')}\n  Calculated:  ${r.calc}\n  Expected:    ${r.exp}\n${kind === 'FAIL' ? `  Reason:      ${r.reason}\n` : ''}\n`;
+      const logs: [string, string][] = [];
+      if (pass.length) { const n = `${total}_Pass_${pass.length}.log`; logs.push([n, header('Pass', pass.length) + pass.map((r) => block(r, 'PASS')).join('')]); out(`[Done] Pass Log: ${n}`, 'green'); }
+      if (fail.length) { const n = `${total}_Fail_${fail.length}.log`; logs.push([n, header('Fail', fail.length) + fail.map((r) => block(r, 'FAIL')).join('')]); out(`[Done] Fail Log: ${n}`, 'red'); }
+      out('');
+      hr(); out('   Validation Complete', 'cyan'); hr();
+      out(`Total Files:    ${total}`, 'white'); out(`Pass:           ${pass.length}`, 'green'); out(`Fail:           ${fail.length}`, 'red'); out('');
+      out('--------------------------------------------', 'dgray');
+      out(`Total Time:     ${clock(elapsed)}.${String(elapsed % 1000).padStart(3, '0')}`, 'mag');
+      out('--------------------------------------------', 'dgray'); out('');
+      out('Press Enter to exit: ', 'white', false);
+      const cur = document.createElement('span'); cur.className = 'cursor c-white'; cur.textContent = '_'; line!.append(cur); line = null;
+
+      logs.forEach(([name, body]) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = fill(t.openLog, { name });
+        b.dataset.log = '';
+        b.addEventListener('click', () => winDialog($(el, '.iso-win'), { title: `${name} - ${t.notepad}`, wide: true, html: true, body: `<pre class="iso-note">${esc(body)}</pre>` }));
+        q('logs').append(b);
+      });
+      q('logs').hidden = false;
+      q<HTMLButtonElement>('run').disabled = false;
+      running = false;
+    };
+    const $$logs = () => Array.from(q('logs').querySelectorAll('[data-log]'));
+    q('run').addEventListener('click', () => run());
+    run(true);
+  }
+</script>

@@ -1,0 +1,61 @@
+---
+// 網址打錯時 GitHub Pages 會顯示這一頁。不知道訪客用哪種語言，所以中英並列，各自有回首頁的連結。
+import Base from '../layouts/Base.astro';
+import { ui } from '../data/site';
+import '../styles/shared.css';
+import Starfield from '../components/space/Starfield.astro';
+import SpaceMotion from '../components/space/SpaceMotion.astro';
+---
+<Base lang="zh" title={`404｜${ui.title.zh}`} description={ui.notFoundText.zh} paths={{ zh: '/404.html', en: '/404.html' }}>
+  <SpaceMotion lang="zh" bilingual />
+  <div class="lost">
+    <Starfield count={60} seed={404} />
+    <main id="main" tabindex="-1" class="lost-main">
+      <div class="drift" aria-hidden="true">
+        <span class="ring"></span>
+        <span class="sat"><span class="s-body"></span><span class="s-wing s-l"></span><span class="s-wing s-r"></span><span class="s-dish"></span></span>
+      </div>
+      <p class="code" aria-hidden="true">404</p>
+      <section class="msg">
+        <h1>{ui.notFoundTitle.zh}</h1>
+        <p>{ui.notFoundText.zh}</p>
+        <a class="home" href="/">{ui.notFoundHome.zh} →</a>
+      </section>
+      <section class="msg" lang="en">
+        <h2>{ui.notFoundTitle.en}</h2>
+        <p>{ui.notFoundText.en}</p>
+        <a class="home" href="/en/" hreflang="en">{ui.notFoundHome.en} →</a>
+      </section>
+    </main>
+  </div>
+</Base>
+
+<style>
+  .lost { position: relative; min-height: 100vh; overflow: clip; display: grid; place-items: center; padding: 3rem var(--gutter); }
+  .lost-main { position: relative; z-index: 1; display: grid; justify-items: center; gap: 1.5rem; text-align: center; max-width: 40rem; }
+  /* 一顆迷路的衛星在軌道上慢慢翻滾漂走 */
+  .drift { position: relative; width: 12rem; height: 12rem; }
+  .ring { position: absolute; inset: 0; border-radius: 50%; border: 1px dashed var(--orbit); }
+  .sat { position: absolute; left: 50%; top: 50%; width: 5rem; height: 3rem; margin: -1.5rem 0 0 -2.5rem; animation: lost-tumble 9s ease-in-out infinite; }
+  .sat span { position: absolute; display: block; }
+  .s-body { left: 1.9rem; top: 0.8rem; width: 1.2rem; height: 1.5rem; border-radius: 4px; background: var(--ink); }
+  .s-wing { top: 1.2rem; width: 1.7rem; height: 0.7rem; background: repeating-linear-gradient(90deg, #6fa8dc 0 5px, #a9cbea 5px 6px); }
+  .s-l { left: 0; }
+  .s-r { right: 0; }
+  .s-dish { left: 2.15rem; top: 0; width: 0.7rem; height: 0.8rem; border-radius: 8px 8px 0 0; border: 2px solid var(--ink); border-bottom: 0; }
+  @keyframes lost-tumble {
+    0% { transform: translate(-30px, 10px) rotate(-20deg); }
+    50% { transform: translate(30px, -12px) rotate(160deg); }
+    100% { transform: translate(-30px, 10px) rotate(340deg); }
+  }
+  .code { margin: 0; font-size: clamp(4rem, 14vw, 8rem); font-weight: 800; font-stretch: 125%; letter-spacing: -0.04em; line-height: 0.9; color: var(--nebula-ink); }
+  .msg h1, .msg h2 { margin: 0; font-size: var(--step-2); font-weight: 800; font-stretch: 112%; }
+  .msg p { margin: 0.5rem 0 0; color: var(--steel); }
+  .home {
+    display: inline-flex; align-items: center; min-height: 48px; margin-top: 1rem; padding: 0 1.5rem;
+    border-radius: 999px; background: var(--ink); color: var(--paper); font-weight: 700; text-decoration: none;
+    transition: transform 0.2s ease;
+  }
+  .home:hover { transform: translateY(-2px); }
+  .home:focus-visible { border-radius: 999px; }
+</style>

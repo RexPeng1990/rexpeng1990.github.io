@@ -1,0 +1,219 @@
+/* 互動展示共用樣式。
+   用全域樣式而不是 Astro scoped style，因為很多元素是 JavaScript 動態產生的。
+   色彩只用 Base.astro 定義的變數；黃色吊牌不用在展示裡。 */
+
+.demo-window {
+  border: 1px solid var(--ink);
+  background: var(--sheet);
+  box-shadow: 5px 5px 0 var(--rule);
+  font-size: var(--step--1);
+  line-height: 1.5;
+  min-width: 0;
+}
+.demo-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  background: var(--ink);
+  color: var(--paper);
+  padding: 0.45rem 0.8rem;
+  font-weight: 600;
+}
+.demo-bar__badge { font-weight: 500; opacity: 0.8; font-size: 0.78rem; white-space: nowrap; }
+.demo-body { padding: clamp(0.75rem, 2.5vw, 1.25rem); display: grid; gap: 1rem; min-width: 0; }
+.demo-body--bare { padding: 0; gap: 0; }
+
+.d-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.6rem 0.9rem; }
+.d-field { display: grid; gap: 0.25rem; min-width: 0; }
+.d-field--grow { flex: 1 1 14rem; }
+.d-label { color: var(--steel); font-size: 0.8rem; font-weight: 600; }
+.d-input, .d-select {
+  font: inherit;
+  color: var(--ink);
+  background: #fff;
+  /* 輸入框外框要和底色有 3:1 以上的對比（WCAG 1.4.11），--rule 太淡 */
+  border: 1px solid var(--steel);
+  border-radius: 2px;
+  padding: 0.4rem 0.55rem;
+  min-width: 0;
+  max-width: 100%;
+}
+.d-input:focus, .d-select:focus { outline: 2px solid var(--ink); outline-offset: 0; }
+.d-input[aria-invalid='true'] { border-color: var(--fail); }
+.d-btn {
+  font: inherit;
+  font-weight: 600;
+  color: var(--paper);
+  background: var(--ink);
+  border: 1px solid var(--ink);
+  border-radius: 2px;
+  padding: 0.42rem 0.9rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.d-btn:hover { background: #24384f; }
+.d-btn--ghost { color: var(--ink); background: transparent; }
+.d-btn--ghost:hover { background: #e3e8ec; }
+.d-btn--danger { color: var(--fail); background: transparent; border-color: var(--fail); }
+.d-btn--danger:hover { background: #f6e9e6; }
+.d-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.d-check { display: inline-flex; align-items: center; gap: 0.35rem; cursor: pointer; }
+.d-check input { accent-color: var(--ink); width: 1rem; height: 1rem; margin: 0; }
+
+.d-tabs { display: flex; flex-wrap: wrap; gap: 0 0.25rem; border-bottom: 1px solid var(--rule); }
+.d-tab {
+  font: inherit;
+  color: var(--steel);
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  padding: 0.45rem 0.7rem;
+  cursor: pointer;
+}
+.d-tab[aria-selected='true'] { color: var(--ink); border-bottom-color: var(--ink); font-weight: 700; }
+
+.d-panel { background: #fff; border: 1px solid var(--rule); padding: 0.85rem; min-width: 0; }
+.d-panel > h4, .d-h { margin: 0 0 0.5rem; font-size: var(--step--1); font-weight: 700; }
+.d-grid2 { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); }
+
+.d-scroll { overflow-x: auto; max-width: 100%; }
+.d-table { width: 100%; border-collapse: collapse; background: #fff; }
+.d-table th, .d-table td { text-align: left; padding: 0.42rem 0.55rem; border-bottom: 1px solid var(--rule); vertical-align: top; }
+.d-table th { color: var(--steel); font-weight: 600; white-space: nowrap; background: var(--sheet); }
+.d-table th[data-sort] { cursor: pointer; }
+.d-table th[data-sort]:hover { color: var(--ink); }
+.d-table tbody tr:hover { background: #f2f5f7; }
+.d-table .num, .num { text-align: right; font-variant-numeric: tabular-nums; }
+.d-table .nowrap, .nowrap { white-space: nowrap; }
+.mono { font-family: var(--mono); font-size: max(0.75rem, 0.82em); } /* 跟著周圍字級縮小，但不小於 12px */
+
+.d-log {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  line-height: 1.55;
+  background: var(--ink);
+  color: #dbe3ea;
+  padding: 0.7rem 0.85rem;
+  height: 13rem;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+.d-log .ok { color: #86d5aa; }
+.d-log .bad { color: #f2a596; }
+.d-log .warn { color: #e9c37a; }
+.d-log .dim { color: #8d9cab; }
+.d-log .cmd { color: #ffffff; }
+
+.s-pass { color: var(--pass); font-weight: 700; }
+.s-fail { color: var(--fail); font-weight: 700; }
+.s-warn { color: var(--warn); font-weight: 700; }
+.s-muted { color: var(--steel); }
+.d-pill {
+  display: inline-block;
+  border: 1px solid currentColor;
+  border-radius: 2px;
+  padding: 0 0.4em;
+  font-size: 0.75rem; /* 網站自己的元素至少 12px */
+  font-weight: 700;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.d-progress { height: 0.45rem; background: #dfe5ea; min-width: 4rem; }
+.d-progress > span { display: block; height: 100%; width: 0; background: var(--ink); }
+.d-progress.is-pass > span { background: var(--pass); }
+.d-progress.is-fail > span { background: var(--fail); }
+
+.d-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: 0.75rem; margin: 0; }
+.d-stats > div { background: #fff; border: 1px solid var(--rule); padding: 0.55rem 0.7rem; min-width: 0; }
+.d-stats dt { color: var(--steel); font-size: 0.78rem; }
+.d-stats dd { margin: 0.1rem 0 0; font-size: var(--step-1); font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.25; }
+
+.d-note { margin: 0; color: var(--steel); font-size: 0.8rem; }
+.d-msg { margin: 0; font-size: 0.85rem; font-weight: 600; min-height: 1.3em; }
+.d-msg.is-error { color: var(--fail); }
+.d-msg.is-ok { color: var(--pass); }
+
+.d-tree { margin: 0; font-family: var(--mono); font-size: 0.78rem; line-height: 1.6; white-space: pre; overflow-x: auto; background: #fff; border: 1px solid var(--rule); padding: 0.7rem 0.85rem; }
+
+.d-hl-row { background: #e8f1ec !important; }
+.d-cell-changed { background: #f6e9e6; }
+.d-cell-changed del { color: var(--steel); }
+
+[hidden] { display: none !important; }
+
+/* ---------- 照原工具重建的介面 ----------
+   .tkw：Windows 上 tkinter／ttk 預設外觀的桌面程式。win-*：仿 Windows 訊息框（util.ts 的 winDialog）。
+   這些顏色是原工具自己的配色，只出現在展示視窗裡。 */
+.demo-ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.8rem; padding: 0.5rem 0.8rem; border-bottom: 1px solid var(--rule); font-size: 0.8rem; color: var(--steel); }
+.demo-ctl select, .demo-ctl button { font: inherit; color: var(--ink); background: #fff; border: 1px solid var(--steel); padding: 0.15rem 0.5rem; }
+.demo-ctl button { cursor: pointer; }
+
+.tkw {
+  container: tkw / inline-size;
+  position: relative;
+  background: #f0f0f0;
+  color: #000;
+  font-family: "Segoe UI", "Microsoft JhengHei UI", "Noto Sans TC", sans-serif;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.tkw *, .tkw *::before, .tkw *::after { box-sizing: border-box; }
+.tkw button, .tkw input, .tkw select, .tkw textarea { font: inherit; color: inherit; }
+.tkw p { margin: 0; }
+.tk-btn { min-height: 24px; padding: 1px 10px; border: 1px solid #adadad; background: #e1e1e1; cursor: pointer; white-space: nowrap; }
+.tk-btn:hover { border-color: #0078d7; background: #e5f1fb; }
+.tk-btn:focus-visible { outline: 1px dotted #000; outline-offset: -4px; }
+.tk-btn:disabled { color: #838383; border-color: #bfbfbf; background: #cccccc; cursor: default; }
+.tk-entry { height: 22px; padding: 1px 4px; border: 1px solid #7a7a7a; background: #fff; min-width: 0; }
+.tk-entry:focus { outline: none; border-color: #0078d7; }
+.tk-entry[readonly] { background: #f0f0f0; }
+.tk-lf { margin: 0; padding: 2px 8px 8px; border: 1px solid #d5dfe5; min-width: 0; }
+.tk-lf > legend { padding: 0 3px; }
+.tk-check, .tk-radio { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; white-space: nowrap; }
+.tk-check input, .tk-radio input { margin: 0; accent-color: #0078d7; }
+.tk-text { background: #fff; border: 1px solid #828790; padding: 2px 4px; white-space: pre-wrap; overflow: auto; overflow-wrap: anywhere; }
+.tk-tree-wrap { overflow: auto; background: #fff; border: 1px solid #828790; }
+.tk-tree { border-collapse: collapse; width: 100%; }
+.tk-tree th { position: sticky; top: 0; background: #fff; font-weight: 400; text-align: left; padding: 2px 6px; border-right: 1px solid #e5e5e5; border-bottom: 1px solid #e5e5e5; white-space: nowrap; }
+.tk-tree th[data-sort] { cursor: pointer; }
+.tk-tree th[data-sort]:hover { background: #d9ebf9; }
+.tk-tree td { padding: 1px 6px; height: 20px; white-space: nowrap; }
+.tk-tree tr.is-sel td { background: #cce8ff; }
+.tk-tree .c { text-align: center; }
+.tk-tree .r { text-align: right; }
+.tk-progress { height: 16px; border: 1px solid #bcbcbc; background: #e6e6e6; }
+.tk-progress > span { display: block; height: 100%; width: 0; background: #06b025; transition: width 0.15s linear; }
+.tk-gray { color: #6d6d6d; }
+.tk-tabs { display: flex; gap: 0; border-bottom: 1px solid #d9d9d9; }
+.tk-tab { padding: 3px 10px; border: 1px solid #d9d9d9; border-bottom: 0; background: #f0f0f0; margin-right: -1px; cursor: pointer; }
+.tk-tab[aria-selected="true"] { background: #fff; position: relative; top: 1px; }
+
+/* 小視窗程式放在「桌面」上置中顯示，保留原本的視窗比例 */
+.tk-desk { display: grid; justify-items: center; padding: clamp(10px, 3vw, 24px); background: #d9e1e6; }
+.win-frame { width: 100%; background: #f0f0f0; border: 1px solid #6f7f8a; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18); }
+.win-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 30px; padding-left: 10px; background: #fff; font-family: "Segoe UI", "Microsoft JhengHei UI", "Noto Sans TC", sans-serif; font-size: 12px; color: #000; }
+.win-title span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.win-title .win-caps { display: flex; flex: 0 0 auto; font-size: 11px; color: #333; }
+.win-title .win-caps i { font-style: normal; width: 40px; text-align: center; line-height: 30px; }
+
+.win-ov { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; padding: 10px; background: rgba(0, 0, 0, 0.18); }
+.win-dlg {
+  min-width: min(300px, 100%); max-width: min(560px, 100%); max-height: 100%; display: flex; flex-direction: column;
+  background: #fff; border: 1px solid #8a8a8a; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+  font-family: "Segoe UI", "Microsoft JhengHei UI", "Noto Sans TC", sans-serif; font-size: 12px; color: #000; line-height: 1.45;
+}
+.win-dlg--wide { max-width: min(760px, 100%); width: 100%; }
+.win-dlg-bar { display: flex; align-items: center; justify-content: space-between; padding: 4px 4px 4px 10px; border-bottom: 1px solid #eee; }
+.win-x { border: 0; background: transparent; width: 32px; height: 22px; cursor: pointer; }
+.win-x:hover { background: #e81123; color: #fff; }
+.win-dlg-body { display: flex; gap: 12px; align-items: flex-start; padding: 16px 18px 14px; overflow: auto; min-height: 0; }
+.win-dlg-main { min-width: 0; flex: 1 1 auto; }
+.win-msg { white-space: pre-line; overflow-wrap: anywhere; }
+.win-ico { font-size: 24px; line-height: 1; }
+.win-dlg-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 8px 12px; background: #f0f0f0; }
+.win-dlg-foot .tk-btn { min-width: 72px; }

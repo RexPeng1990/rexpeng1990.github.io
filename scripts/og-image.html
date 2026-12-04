@@ -1,0 +1,99 @@
+<!doctype html>
+<!--
+  畫分享預覽圖（1200×630）。由 scripts/make-og-image.ps1 呼叫：腳本從 src/data/site.ts 讀出
+  名字與 ui.shareLine，用網址參數 ?lang=zh|en&name=…&line=… 傳進來，Edge 無頭模式再截圖。
+  這裡不存任何文字副本，所以圖上的字只會來自 site.ts。
+-->
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8" />
+<title>分享預覽圖產生器</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=Noto+Sans+TC:wght@400;500;700&display=swap" />
+<style>
+  body { margin: 2rem; background: #ccd3da; font-family: system-ui, sans-serif; }
+  /* 畫好後只留原尺寸的畫布，讓截圖剛好是 1200×630 */
+  .single body { margin: 0; overflow: hidden; }
+  .single #status { display: none; }
+  canvas { display: block; width: 1200px; height: 630px; }
+</style>
+</head>
+<body>
+<p id="status">載入中…</p>
+<div id="out"></div>
+<script>
+  // 文字由 make-og-image.ps1 從 src/data/site.ts 讀出後傳入
+  const params = new URLSearchParams(location.search);
+  const LANG = params.get('lang'), NAME = params.get('name'), LINE = params.get('line');
+  // 網站的色彩（src/layouts/Base.astro）
+  const PAPER = '#eef1f3', INK = '#16263a';
+  const W = 1200, H = 630, X = 88;
+
+  // 中文逐字斷行，英文逐詞斷行；不讓標點落在行首
+  function wrap(ctx, text, max, cjk) {
+    const units = cjk ? [...text] : text.split(' ').map((w, i) => (i ? ' ' : '') + w);
+    const lines = [];
+    let cur = '';
+    for (const u of units) {
+      const next = cur + u;
+      if (cur && ctx.measureText(next).width > max && !(cjk && /^[，。、；：）]$/.test(u))) {
+        lines.push(cur);
+        cur = u.trimStart();
+      } else cur = next;
+    }
+    if (cur) lines.push(cur);
+    return lines;
+  }
+
+  function draw() {
+    const c = document.createElement('canvas');
+    c.width = W; c.height = H;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = PAPER; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = INK;
+    ctx.textBaseline = 'alphabetic';
+
+    // 名字：和首頁一樣用 Archivo 最寬的 125%
+    ctx.fontStretch = 'expanded';
+    ctx.font = '800 168px Archivo';
+    ctx.letterSpacing = '-6px';
+    ctx.fillText(NAME, X - 6, 292);
+
+    // 首頁標題下方的那條墨色粗線
+    ctx.fillRect(X, 346, W - X * 2, 4);
+
+    // 一句介紹
+    ctx.fontStretch = 'normal';
+    ctx.letterSpacing = '0px';
+    const zh = LANG === 'zh';
+    const size = zh ? 44 : 42;
+    ctx.font = `700 ${size}px ${zh ? '"Noto Sans TC"' : 'Archivo, "Noto Sans TC"'}`;
+    const lh = Math.round(size * 1.45);
+    wrap(ctx, LINE, W - X * 2, zh).forEach((line, i) => ctx.fillText(line, X, 434 + i * lh));
+    return c;
+  }
+
+  (async () => {
+    const status = document.getElementById('status');
+    if (!['zh', 'en'].includes(LANG) || !NAME || !LINE) {
+      status.textContent = '請用 scripts/make-og-image.ps1 產生分享圖，它會把 site.ts 的文字傳進來。';
+      return;
+    }
+    await Promise.all([
+      document.fonts.load('800 168px Archivo', NAME),
+      document.fonts.load(`700 44px ${LANG === 'zh' ? '"Noto Sans TC"' : 'Archivo'}`, LINE),
+    ]);
+    await document.fonts.ready;
+    // 字型沒載入時畫布會悄悄換成系統字型；這時寧可不畫，讓 make-og-image.ps1 檢查失敗
+    const loaded = (family) => [...document.fonts].some((f) => f.family.replace(/"/g, '') === family && f.status === 'loaded');
+    const missing = ['Archivo', ...(LANG === 'zh' ? ['Noto Sans TC'] : [])].filter((f) => !loaded(f));
+    if (missing.length) {
+      document.body.style.background = '#fff';
+      status.textContent = `字型沒有載入：${missing.join('、')}。請確認能連上 Google Fonts 後重試。`;
+      return;
+    }
+    document.documentElement.classList.add('single');
+    document.getElementById('out').append(draw());
+  })();
+</script>
+</body>
+</html>

@@ -1,0 +1,1866 @@
+---
+// 工時填報系統介面重建。
+// 員工填報：填報頁與本月紀錄頁的版面、欄位、按鈕、檢核訊息照原專案 main 分支的 frontend/。
+// 管理員後台：版面、導航、區塊、表格欄位與訊息照原專案開發分支上的
+// frontend/admin.html 與 js/admin.js。原本呼叫 API 的部分全部換成頁面內固定的假資料，
+// 登入、密碼與檔案下載不重現。
+import DemoFrame from './DemoFrame.astro';
+import type { Lang } from '../../data/site';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+
+const text = {
+  zh: {
+    frame: '工時填報系統',
+    views: { emp: '員工填報', admin: '管理員後台' },
+    demoExcel: '示範：選好一份 Excel 檔', demoHint: '員工編號可用 E001 至 E006。',
+    adminHint: '登入步驟省略；示範的「今天」是 2026-11-26，所有操作只改這個頁面裡的示範資料。',
+    h1: '工時填報系統', sub: '每日工時分配填報',
+    empTitle: '員工資訊', empId: '員工編號', empPh: '例如: E001', lookup: '查詢', name: '姓名', dept: '部門',
+    dateTitle: '填報日期', date: '日期', loadExisting: '載入已填報', copyLast: '複製前一次紀錄',
+    excelLabel: '從 Excel 匯入', importExcel: '匯入 Excel', excelFormat: '格式: 專案號、工作內容、百分比', noFile: '未選擇任何檔案',
+    entriesTitle: '工時填報', addRow: '+ 新增一列', colProject: '專案號', colContent: '工作內容', colPct: '工時 %', colOp: '操作', total: '總計',
+    pickProject: '選擇專案', contentPh: '輸入工作內容', clearAll: '清除全部', submit: '提交工時', toMonthly: '→ 檢視本月紀錄',
+    okTitle: '提交成功！', ok: '確定', saved: '工時紀錄已儲存', excelOk: 'Excel 匯入成功！工時紀錄已更新。',
+    okDetail: '填報日期: {d}<br>紀錄數量: {n} 筆<br>總工時: {p}%',
+    v: { total100: '工時總計 100%', totalNot: '工時總和必須為 100%，目前為 {t}%', totalOver: '工時總和超過 100%，目前為 {t}%', contentEmpty: '工作內容不可為空',
+      contentShort: '工作內容至少需要 2 個字元', pctNaN: '請輸入有效的數字', pctRange: '工時百分比必須介於 1-100%', project: '請選擇專案', noRows: '請至少新增一筆工時紀錄', row: '第 {i} 列: {e}' },
+    toast: { notFound: '找不到該員工', pickDate: '請選擇日期', loaded: '已載入該日期的紀錄', none: '該日期尚無填報紀錄', copied: '已複製前一次紀錄', noPrev: '找不到前一次紀錄',
+      needEmp: '請先查詢員工資料', pickExcel: '請選擇 Excel 檔案' },
+    mTitle: '本月工時紀錄', mSub: '查看當月所有工時填報紀錄', query: '查詢條件', year: '年份', month: '月份', monthOpt: '{m} 月',
+    summary: '本月概要', filled: '已填報天數', working: '本月工作天數', rate: '填報完成率', records: '詳細紀錄', noRecords: '本月尚無填報紀錄', back: '← 返回工時填報',
+    needEmpId: '請輸入員工編號',
+    weekdays: ['日', '一', '二', '三', '四', '五', '六'], dateFmt: '{y}/{m}/{d}（{w}）',
+    del: '刪除', projects: [['PRJ-001', '示範專案 A'], ['PRJ-002', '示範專案 B'], ['PRJ-003', '示範專案 C'], ['ADM-001', '行政與會議'], ['PRJ-004', '示範專案 D']],
+    contents: ['需求訪談與整理', '測試與除錯', '文件撰寫', '週會', '介面調整', '資料整理'],
+    a: {
+      h1: '管理員後台',
+      intro: '把員工、專案、規則、匯出與追蹤工具收在同一個工作台。左側導航負責切換功能，右側只顯示目前要操作的區塊。',
+      logout: '登出', logoutToast: '示範版沒有登入流程', navTitle: '管理功能',
+      nav: [['employees', '員工管理'], ['master', '職稱 / 部門管理'], ['projects', '專案管理'], ['pool', '平均池試算'], ['exports', '工時匯出'], ['lock', '工時鎖定'], ['holidays', '休假日設定'], ['audit', '操作紀錄']],
+      depts: ['示範部門一', '示範部門二', '示範部門三'],
+      roles: ['工程師', '測試員', '助理', '主管'],
+      groups: ['研發', '測試', '行政'],
+      staff: [['E001', '示範員工 A', 0, 0, false, '2026-11-26 09:12', false], ['E002', '示範員工 B', 1, 1, false, '2026-11-25 17:40', false], ['E003', '示範員工 C', 0, 3, false, '2026-11-26 08:55', true],
+        ['E004', '示範員工 D', 2, 2, true, '', false], ['E005', '示範員工 E', 1, 0, false, '2026-11-20 10:03', false], ['E006', '示範員工 F', 2, 1, true, '', false]],
+      sampleName: '示範員工 {l}', sampleProject: '示範專案 E', sep: '、', unset: '未設定', cancel: '取消', remove: '移除', needName: '請輸入名稱。',
+      year: '年份', month: '月份', prev: '上月', next: '下月',
+      monthLabel: '{y} 年 {m} 月', monthShort: '{m} 月', monthNames: ['1 月', '2 月', '3 月', '4 月', '5 月', '6 月', '7 月', '8 月', '9 月', '10 月', '11 月', '12 月'],
+      // 員工管理
+      newTitle: '新增員工', newDesc: '直接從這裡加入員工名單，系統會同步建立登入資料與臨時密碼，新增後就能立即在下方名單查看與編輯。',
+      fId: '員工工號', fName: '員工姓名', fDept: '部門', fRole: '職稱', newIdPh: '例如：E007', newNamePh: '例如：示範員工 G', addBtn: '新增員工',
+      created: '已新增 {name}（{id}）。系統會產生臨時密碼；示範版不產生也不顯示密碼。', dupId: '工號 {id} 已存在。', needIdName: '請填寫工號與姓名。',
+      listTitle: '員工名單', listDesc: '可依工號、姓名、部門或職稱搜尋，並從每位員工列右側查看、編輯或移除資料。',
+      search: '搜尋條件', searchPh: '輸入工號、姓名、部門或職稱', searchBtn: '搜尋', refresh: '重新整理', count: '共 {n} 位員工', noMatch: '找不到符合條件的員工。',
+      canLogin: ['可登入', '此員工可正常登入系統。'], mustChange: ['需改密碼', '此員工目前使用臨時密碼，首次登入時必須先修改密碼。'],
+      account: '登入帳號：', roleL: '職稱：', lastLogin: '最後登入：', statusDesc: '狀態說明：', noLogin: '尚無登入紀錄',
+      view: '查看 / 編輯', viewing: '查看中', removeTitle: '移除員工', confirmRemove: '確定要移除 {name}（{id}）？移除後就不能再登入。', removed: '已移除 {name}。',
+      detailTitle: '員工詳細資料', detailDesc: '這裡集中顯示單一員工的個人資料、可填專案與登入資訊；若要切換其他員工，可先返回名單。', back: '← 返回員工名單',
+      recentLogin: '最近登入', loginStatus: '登入狀態說明', empLabel: '{name}（{id}）',
+      editNote: '這裡的工號、姓名、部門與職稱都可以直接修改。若工號被修正，登入帳號也會同步更新。',
+      allProj: '啟用所有專案', allProjDesc: '允許該員工選擇所有專案；專案限制規則仍會照常驗證。',
+      loginInfo: '登入資訊', loginInfoDesc: '只要員工資料存在，就能直接用工號登入系統。若要取消登入資格，請直接移除該員工。',
+      save: '儲存員工資料', savedEmp: '員工資料已更新。',
+      supTitle: '員工工時管理', refreshCal: '更新月曆', calTitle: '員工月曆', calDesc: '可切換月份查看填報進度與假日狀態。',
+      firstHalf: '上半月', secondHalf: '下半月', filledOf: '已填 / 應填', legend: ['已填報', '未填報', '假日', '待填'],
+      pickDay: '請先點選月曆中的日期，再在下方檢查或調整當日工時。管理員主要只需要確認專案是否正確、限制比例是否符合即可。',
+      edTitle: '管理員代填 / 調整工時', edDesc: '這裡只處理目前選取日期的工時內容。你可以協助補填、修正專案與比例，工作內容則交由員工自行負責。',
+      editing: '正在編輯：', addRow: '新增一列', copyPrev: '複製前一次', edSummary: '{n} 筆紀錄', edTotal: '總比例：{t}%',
+      supCols: ['專案', '工作內容', '比例%', '操作'], saveChanges: '儲存變更', supSaved: '已儲存 {d} 的工時。', supNoPrev: '找不到前一次紀錄。', supCopied: '已複製 {d} 的紀錄。',
+      supErrTotal: '總比例必須為 100%，目前為 {t}%', capErr: '{c} 的單人上限是 {l}%',
+      permTitle: '已授權專案與補齊策略', permDesc: '專案授權的主維護入口在「專案管理」。這裡保留這位員工目前已被授權的專案，以及每個專案的補齊順序與是否允許作為平均池補齊專案。',
+      selectAll: '全選啟用專案', clear: '清空限制', permNone: '目前未設定限制，代表此員工可以填寫所有啟用中的專案。', permSome: '目前已限制為 {n} 個專案；未勾選的專案將無法提交。',
+      priority: '補齊順序', fallback: '可作為平均池補齊',
+      // 職稱 / 部門
+      mdTitle: '職稱與部門管理', mdDesc: '新增員工與編輯員工都會使用這裡的選項；仍有員工使用中的項目會先保護，避免誤刪。', mdBadge: '主檔設定',
+      grpTitle: '百分比欄位群組順序', grpDesc: '選取群組後可管理職稱；清單越上面，專案管理欄位越靠左。', grpPh: '例如：示範群組', grpAdd: '新增群組',
+      up: '上移', down: '下移', grpEmpty: '目前沒有職稱使用此群組', grpDelTip: '請先移出群組內職稱', grpDelOk: '移除此群組',
+      curGroup: '目前選取群組', grpEdDesc: '加入職稱後會共用同一個專案百分比欄；移出時會回到該職稱自己的獨立欄位。',
+      inGroup: '群組內職稱', canJoin: '可加入職稱', join: '加入', leave: '移出', noneIn: '此群組目前沒有職稱。', noneJoin: '沒有其他可加入的職稱。',
+      newRole: '新增職稱', newDept: '新增部門', rolePh: '例如：示範職稱', deptPh: '例如：示範部門四', add: '新增',
+      roleName: '職稱名稱', deptName: '部門名稱', used: '使用 {n}', saveBtn: '儲存', usedTip: '已有 {n} 位員工使用', removeOpt: '移除這個選項', noOpts: '尚未建立選項。',
+      mdSaved: '已更新選項。', mdAdded: '已新增選項。', mdRemoved: '已移除選項。', mdJoined: '職稱已加入群組。', mdLeft: '職稱已移出群組。', grpAdded: '已新增群組。', grpRemoved: '已移除群組。', dupOpt: '這個名稱已存在。',
+      // 專案管理
+      pjTitle: '專案管理', pjDesc: '以表頭固定的列表方式整理所有專案摘要。專案名稱與百分比可直接在列表中調整；授權員工則從右側的人員管理開啟。',
+      pjSummary: '目前共 {n} 個專案，其中 {r} 組有限制規則', pjHint: '每列都會對應固定欄位；需要調整授權員工時，再開啟該專案的人員管理。',
+      merge: '合併專案', new: '新增', mergeTarget: '合併後保留專案', mergeSources: '要併入的來源專案', mergeConfirm: '確認合併',
+      mergeNote: '合併會把來源專案的既有工時與授權移到保留專案，來源專案會停用；百分比不會在此步驟重新分配。', mergeNeed: '請至少勾選一個來源專案。', merged: '已把 {src} 併入 {dst}。',
+      thCode: '專案代號', thName: '專案名稱', thType: '規則類型', thPct: '百分比欄位', thMore: '更多', namePh: '專案名稱',
+      ruleTypes: { daily_cap: '單人上限', shared_pool: '平均池' }, moreTip: '更多內容',
+      pjActive: '專案啟用中', pjInactive: '專案停用', ruleOn: '規則啟用中', ruleOff: '規則停用', noRule: '目前無限制',
+      moreDesc: '比例欄位固定顯示在列表中，這裡只保留專案狀態與操作。',
+      members: '人員管理', deactivate: '停用專案', activate: '啟用專案', ruleDeact: '停用規則', ruleAct: '啟用規則', ruleDel: '移除規則', pjDel: '移除專案',
+      pjDelConfirm: '確定要移除專案 {c}？', pjDeleted: '已移除專案 {c}。', pjToggled: '{c} 已{s}。', pjRuleSaved: '已更新 {c} 的限制規則。',
+      newPjTitle: '新增專案', fCode: '專案編號', fPjName: '專案名稱', codePh: '例如：PRJ-005', confirmNew: '確認新增',
+      pjAdded: '已新增專案 {c}。', pjDup: '專案編號 {c} 已存在。', pjNeed: '請填寫專案編號與名稱。',
+      memTitle: '授權員工：{c}', memDesc: '這裡管理的是「這個專案」可以填寫的員工；具備全專案填報權限的人也會在這裡標示出來。',
+      allAccess: '全專案授權', memSummary: '目前共有 {n} 位員工可以填寫這個專案。', memSaved: '已更新 {c} 的授權員工。',
+      importTitle: 'Excel 批次匯入規則', importDesc: '先下載範本、整理規則後上傳。系統會先顯示「新增 / 更新」預覽，確認沒問題後再正式套用。',
+      template: '下載匯入範本', templateMsg: '示範版不下載檔案。', ruleFile: '規則 Excel', previewImport: '預覽匯入', applyImport: '套用規則', noPreview: '尚未載入匯入預覽。',
+      impStats: ['總列數', '新增專案', '更新專案', '新增規則', '更新規則'],
+      impCols: ['列號', '專案動作', '規則動作', '專案', '專案說明', '專案啟用', '規則類型', '角色範圍', '限制%', '生效期間'],
+      acts: { create: '新增', update: '更新', none: '不變' }, yes: '是', no: '否', applied: '已套用 {n} 筆規則。',
+      // 平均池
+      spTitle: '平均池試算預覽', spDesc: '這裡只做平均池規則試算，不會匯出 Excel。Excel 匯出仍在「工時匯出」功能裡。', spRun: '開始試算',
+      spEmpty: '目前沒有可預覽的平均池規則，或本月尚未有對應填報資料。', spDay: '參與人數 {n} 位 / 基準均分 {s}%',
+      spCols: ['工號', '姓名', '目前此專案%', '建議保留%', '尚需補齊%', '建議補齊專案'],
+      spHead: '角色範圍：{g} / 共用額度：{l}% / 影響天數：{d} 天', spNote: '補齊候選會依員工自己的補齊順序與可補齊專案設定產生，後續可再由管理員確認加權結果。',
+      spSource: '補齊順序 {n}', spNoFill: '目前沒有可補齊的候選專案',
+      // 匯出
+      exTitle: '工時表匯出', exDesc: '管理員可依月份匯出工時 Excel。', exBadge: '僅管理員可使用', bu: '支援事業部', buPh: '例如：DEMO-BU',
+      exFirst: '產生上半月報告', exFull: '產生完整報告',
+      exNote: '欄位會先帶出填報日期、專案號、員工姓名、工號、工作內容、工時比例與月工時比例公式；事業部欄位可由這裡先套用預設值。上半月固定以每月 15 號為分界。',
+      scope: { first_half: '上半月', full_month: '完整月' },
+      exDone: '{s}報告已產生。已匯出 {e} 位員工、共 {r} 筆資料，工作日天數 {w} 天。示範版只在下方預覽前幾列，不下載檔案。',
+      exCols: ['填報日期', '專案號', '員工姓名', '工號', '工作內容', '工時比例', '事業部'], exMore: '…另有 {n} 列',
+      snapTitle: '管理版月份資料', snapDesc: '初始化會把目前員工填寫內容複製成管理員整理用版本；之後管理員代填與匯出會優先使用管理版，不會覆寫員工原始填寫。',
+      snapInit: '初始化管理版', snapReset: '重新初始化', snapDone: '管理版 {y}/{m} 已{r}初始化，共複製 {n} 筆工時資料。', snapAgain: '重新',
+      missTitle: '未填名單', missDesc: '快速查看截至指定日期仍未完成填報的員工。', asOf: '截至日期', missFirst: '查詢上半月未填', missFull: '查詢完整月未填',
+      missMsg: '已檢查 {a} 到 {b} 的{s}範圍，共 {n} 位員工，其中 {m} 位尚未填完。', missNone: '截至 {d}，這個區間內沒有未填員工。', missDays: '未填 {m} 天 / 已填 {f} 天',
+      // 鎖定
+      lkTitle: '工時鎖定', lkDesc: '鎖定後，員工帳號不能再新增或修改鎖定日期以前的工時；管理員代填與修正不受限制。', lkBadge: '僅影響員工帳號',
+      effective: '有效鎖定至', auto: '系統自動鎖定至', manual: '管理員手動鎖定至', notSet: '未設定',
+      lkDate: '手動鎖定日期', lkSave: '儲存鎖定設定', lkClear: '清除手動日期', lkSaved: '工時鎖定設定已更新。',
+      lkNote: '系統會自動鎖定上個月月底以前的工時；若今天是月底，則會自動鎖定到本月底。有效鎖定日會取系統自動日期與手動日期中較晚的一天。',
+      lkCal: '鎖定行事曆', lkCalDesc: '這個行事曆只標示員工帳號是否可以編輯，管理員代填與修正仍然不受限制。', refreshShort: '更新',
+      lkLegend: ['系統自動鎖定', '手動鎖定', '系統 + 手動', '員工可編輯'],
+      lkSrc: { automatic: '系統鎖定', manual: '手動鎖定', both: '系統 + 手動', none: '員工可編輯' },
+      lkSum: '{l} 天員工不可編輯，{o} 天員工可編輯', lkLocked: '員工不可變更', lkOpen: '員工可填寫',
+      // 休假日
+      hdTitle: '休假日設定', hdDesc: '管理員可以在這裡維護年度休假日，月曆會依據這份設定標示假日與工作日狀態。', hdSummary: '目前 {y} 年共 {n} 筆假日設定',
+      prevYear: '上一年', nextYear: '下一年', hdImport: '匯入年度假日', hdImported: '已匯入 {n} 筆假日。', hdCal: '年度休假月曆', hdCalDesc: '點選日期可新增或編輯該日假別。',
+      hdCols: ['日期', '假日名稱'], hdNone: '目前尚無假日設定。', hdKicker: '休假日', hdNew: '新增休假日', hdEdit: '編輯休假日',
+      hdDate: '日期', hdName: '休假名稱', hdNamePh: '例如：公司示範假日', hdSaved: '已儲存休假日。', hdDeleted: '已刪除休假日。',
+      holidays: [['2026-01-01', '元旦'], ['2026-02-16', '春節'], ['2026-02-17', '春節'], ['2026-02-18', '春節'], ['2026-04-03', '兒童節補假'], ['2026-04-06', '清明節補假'],
+        ['2026-05-01', '勞動節'], ['2026-06-19', '端午節'], ['2026-09-25', '中秋節'], ['2026-10-09', '國慶日補假'], ['2026-12-25', '公司示範假日']],
+      importHol: [['01-01', '元旦'], ['05-01', '勞動節'], ['10-10', '國慶日'], ['12-25', '公司示範假日']],
+      // 操作紀錄
+      auTitle: '操作紀錄', auDesc: '這裡會保留登入、密碼重設、員工異動、專案異動、規則異動與 shared pool 預覽等重要操作，方便事後追查。', auSummary: '目前共 {n} 筆紀錄',
+      auSearch: '搜尋紀錄', auPh: '事件類型、工號、專案代號', auBtn: '查詢紀錄', auCols: ['時間', '事件說明', '操作人', '影響對象', '補充資訊'], auNone: '目前還沒有可顯示的操作紀錄。',
+      metaDate: '日期：{d}', metaProject: '專案：{c}', metaLock: '手動鎖定至 {d}', metaLockClear: '清除手動鎖定', metaMerge: '{src} 併入 {dst}',
+      ev: { login_succeeded: '登入成功', login_failed: '登入失敗', timesheet_submitted: '提交工時', timesheet_support_submitted: '管理員協助調整工時',
+        project_created: '新增專案', project_activated: '啟用專案', project_deactivated: '停用專案', project_deleted: '刪除專案', project_merged: '合併專案',
+        project_rule_updated: '更新專案規則', project_rule_deleted: '刪除專案規則', project_rule_import_applied: '套用規則匯入', project_permissions_assigned: '批次授權專案員工',
+        shared_pool_settlement_previewed: '產生 Shared Pool 預覽', employee_created: '新增員工', employee_updated: '更新員工資料', employee_deleted: '刪除員工',
+        employee_temporary_password_issued: '發送員工臨時密碼', holiday_created: '新增休假日', holiday_updated: '更新休假日', holiday_deleted: '刪除休假日',
+        holiday_imported: '匯入年度假日', timesheet_lock_updated: '更新工時鎖定' },
+      auditSeed: [['2026-11-26 09:12', 'login_succeeded', 'E001', 'E001', '-'], ['2026-11-26 08:40', 'login_succeeded', 'admin-demo', 'admin-demo', '-'],
+        ['2026-11-25 18:02', 'timesheet_support_submitted', 'admin-demo', 'E002', '日期：2026-11-24'], ['2026-11-25 17:40', 'timesheet_submitted', 'E002', 'E002', '日期：2026-11-25'],
+        ['2026-11-24 10:15', 'project_rule_updated', 'admin-demo', '-', '專案：PRJ-002，平均池 250%'], ['2026-11-20 14:31', 'employee_temporary_password_issued', 'admin-demo', 'E006', '-'],
+        ['2026-11-20 14:30', 'employee_created', 'admin-demo', 'E006', '-'], ['2026-11-18 11:05', 'login_failed', '-', 'E004', '原因：密碼錯誤'],
+        ['2026-11-16 09:00', 'timesheet_lock_updated', 'admin-demo', '-', '手動鎖定至 2026-11-15'], ['2026-11-02 16:20', 'holiday_created', 'admin-demo', '-', '2026-12-25 公司示範假日']],
+    },
+  },
+  en: {
+    frame: 'Timesheet system',
+    views: { emp: 'Employee entry', admin: 'Admin console' },
+    demoExcel: 'Demo: pick an Excel file', demoHint: 'Employee IDs E001 to E006 work.',
+    adminHint: 'Sign-in is skipped; the demo\'s "today" is 2026-11-26, and every action only changes the sample data on this page.',
+    h1: 'Timesheet system', sub: 'Daily split of working hours',
+    empTitle: 'Employee', empId: 'Employee ID', empPh: 'e.g. E001', lookup: 'Look up', name: 'Name', dept: 'Department',
+    dateTitle: 'Report date', date: 'Date', loadExisting: 'Load saved entries', copyLast: 'Copy previous entry',
+    excelLabel: 'Import from Excel', importExcel: 'Import Excel', excelFormat: 'Columns: project, work, percentage', noFile: 'No file chosen',
+    entriesTitle: 'Hours', addRow: '+ Add row', colProject: 'Project', colContent: 'Work done', colPct: 'Hours %', colOp: 'Action', total: 'Total',
+    pickProject: 'Pick a project', contentPh: 'Describe the work', clearAll: 'Clear all', submit: 'Submit hours', toMonthly: '→ View this month',
+    okTitle: 'Submitted!', ok: 'OK', saved: 'Hours saved', excelOk: 'Excel imported. The entries were updated.',
+    okDetail: 'Date: {d}<br>Entries: {n}<br>Total: {p}%',
+    v: { total100: 'Total is 100%', totalNot: 'The total must be 100%. It is {t}% now', totalOver: 'The total is over 100%. It is {t}% now', contentEmpty: 'Work done cannot be empty',
+      contentShort: 'Work done needs at least 2 characters', pctNaN: 'Enter a valid number', pctRange: 'The percentage must be between 1 and 100', project: 'Pick a project', noRows: 'Add at least one entry', row: 'Row {i}: {e}' },
+    toast: { notFound: 'Employee not found', pickDate: 'Pick a date', loaded: 'Loaded the entries for that date', none: 'Nothing saved for that date', copied: 'Copied the previous entry', noPrev: 'No previous entry found',
+      needEmp: 'Look up the employee first', pickExcel: 'Pick an Excel file' },
+    mTitle: 'This month', mSub: 'Every timesheet entry in the month', query: 'Query', year: 'Year', month: 'Month', monthOpt: 'Month {m}',
+    summary: 'Month summary', filled: 'Days filled', working: 'Working days', rate: 'Completion', records: 'Entries', noRecords: 'No entries this month', back: '← Back to the timesheet',
+    needEmpId: 'Enter an employee ID',
+    weekdays: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], dateFmt: '{w}, {y}-{m}-{d}',
+    del: 'Delete', projects: [['PRJ-001', 'Sample project A'], ['PRJ-002', 'Sample project B'], ['PRJ-003', 'Sample project C'], ['ADM-001', 'Admin and meetings'], ['PRJ-004', 'Sample project D']],
+    contents: ['Requirement interviews', 'Testing and debugging', 'Writing documents', 'Weekly meeting', 'UI changes', 'Data cleanup'],
+    a: {
+      h1: 'Admin console',
+      intro: 'Employees, projects, rules, exports and tracking tools in one workspace. The menu on the left switches features; the right side shows only the section in use.',
+      logout: 'Sign out', logoutToast: 'The demo has no sign-in flow', navTitle: 'Admin tools',
+      nav: [['employees', 'Employees'], ['master', 'Job titles / departments'], ['projects', 'Projects'], ['pool', 'Shared pool preview'], ['exports', 'Timesheet export'], ['lock', 'Timesheet lock'], ['holidays', 'Holidays'], ['audit', 'Activity log']],
+      depts: ['Sample team 1', 'Sample team 2', 'Sample team 3'],
+      roles: ['Engineer', 'Tester', 'Assistant', 'Manager'],
+      groups: ['R&D', 'Test', 'Admin'],
+      staff: [['E001', 'Sample employee A', 0, 0, false, '2026-11-26 09:12', false], ['E002', 'Sample employee B', 1, 1, false, '2026-11-25 17:40', false], ['E003', 'Sample employee C', 0, 3, false, '2026-11-26 08:55', true],
+        ['E004', 'Sample employee D', 2, 2, true, '', false], ['E005', 'Sample employee E', 1, 0, false, '2026-11-20 10:03', false], ['E006', 'Sample employee F', 2, 1, true, '', false]],
+      sampleName: 'Sample employee {l}', sampleProject: 'Sample project E', sep: ', ', unset: 'Not set', cancel: 'Cancel', remove: 'Remove', needName: 'Enter a name.',
+      year: 'Year', month: 'Month', prev: 'Previous', next: 'Next',
+      monthLabel: '{mn} {y}', monthShort: '{mn}', monthNames: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
+      newTitle: 'Add employee', newDesc: 'Add someone to the employee list here. The system creates their sign-in record and a temporary password, and they show up in the list below right away.',
+      fId: 'Employee ID', fName: 'Name', fDept: 'Department', fRole: 'Job title', newIdPh: 'e.g. E007', newNamePh: 'e.g. Sample employee G', addBtn: 'Add employee',
+      created: 'Added {name} ({id}). The system would generate a temporary password; the demo neither creates nor shows one.', dupId: 'Employee ID {id} already exists.', needIdName: 'Enter an ID and a name.',
+      listTitle: 'Employee list', listDesc: 'Search by ID, name, department or job title, and view, edit or remove someone from the right side of their row.',
+      search: 'Search', searchPh: 'ID, name, department or job title', searchBtn: 'Search', refresh: 'Refresh', count: '{n} employees', noMatch: 'No employees match.',
+      canLogin: ['Can sign in', 'This employee can sign in normally.'], mustChange: ['Must change password', 'This employee has a temporary password and must change it at first sign-in.'],
+      account: 'Account: ', roleL: 'Job title: ', lastLogin: 'Last sign-in: ', statusDesc: 'Status: ', noLogin: 'No sign-in yet',
+      view: 'View / edit', viewing: 'Viewing', removeTitle: 'Remove employee', confirmRemove: 'Remove {name} ({id})? They will no longer be able to sign in.', removed: 'Removed {name}.',
+      detailTitle: 'Employee details', detailDesc: 'One employee\'s profile, allowed projects and sign-in details. Go back to the list to switch to someone else.', back: '← Back to the list',
+      recentLogin: 'Last sign-in', loginStatus: 'Sign-in status', empLabel: '{name} ({id})',
+      editNote: 'ID, name, department and job title can all be edited here. If the ID changes, the sign-in account changes with it.',
+      allProj: 'Allow all projects', allProjDesc: 'Lets this employee pick any project; project limit rules are still checked.',
+      loginInfo: 'Sign-in', loginInfoDesc: 'Anyone in the employee list can sign in with their ID. To revoke access, remove the employee.',
+      save: 'Save employee', savedEmp: 'Employee details updated.',
+      supTitle: 'Employee timesheets', refreshCal: 'Refresh calendar', calTitle: 'Calendar', calDesc: 'Switch months to see filing progress and holidays.',
+      firstHalf: 'First half', secondHalf: 'Second half', filledOf: 'Filled / required', legend: ['Filled', 'Missing', 'Holiday', 'Upcoming'],
+      pickDay: 'Click a date in the calendar to check or adjust that day below. Admins mainly confirm that the projects are right and the limits are met.',
+      edTitle: 'Fill in / adjust hours for the employee', edDesc: 'Only the selected date is edited here. You can fill in or correct projects and percentages; the work description stays the employee\'s responsibility.',
+      editing: 'Editing: ', addRow: 'Add row', copyPrev: 'Copy previous', edSummary: '{n} entries', edTotal: 'Total: {t}%',
+      supCols: ['Project', 'Work done', 'Percent', 'Action'], saveChanges: 'Save changes', supSaved: 'Saved the hours for {d}.', supNoPrev: 'No previous entry found.', supCopied: 'Copied the entries from {d}.',
+      supErrTotal: 'The total must be 100%. It is {t}% now', capErr: '{c} is capped at {l}% per person',
+      permTitle: 'Allowed projects and fill order', permDesc: 'Project access is mainly managed under Projects. This keeps the projects this employee may use, each with its fill order and whether it can top up a shared pool.',
+      selectAll: 'Select all active projects', clear: 'Clear limits', permNone: 'No limits set, so this employee can use every active project.', permSome: 'Limited to {n} projects; unchecked projects cannot be submitted.',
+      priority: 'Fill order', fallback: 'Can top up a shared pool',
+      mdTitle: 'Job titles and departments', mdDesc: 'Adding and editing employees use these options. Items still in use are protected from deletion.', mdBadge: 'Master data',
+      grpTitle: 'Percentage column groups', grpDesc: 'Select a group to manage its job titles. Groups higher in the list appear further left in Projects.', grpPh: 'e.g. Sample group', grpAdd: 'Add group',
+      up: 'Up', down: 'Down', grpEmpty: 'No job titles use this group', grpDelTip: 'Move the job titles out first', grpDelOk: 'Remove this group',
+      curGroup: 'Selected group', grpEdDesc: 'Job titles in a group share one percentage column in Projects. A title moved out gets its own column again.',
+      inGroup: 'Titles in this group', canJoin: 'Titles that can join', join: 'Add', leave: 'Move out', noneIn: 'No job titles in this group.', noneJoin: 'No other titles to add.',
+      newRole: 'New job title', newDept: 'New department', rolePh: 'e.g. Sample title', deptPh: 'e.g. Sample team 4', add: 'Add',
+      roleName: 'Job title', deptName: 'Department', used: 'Used by {n}', saveBtn: 'Save', usedTip: '{n} employees use this', removeOpt: 'Remove this option', noOpts: 'No options yet.',
+      mdSaved: 'Option updated.', mdAdded: 'Option added.', mdRemoved: 'Option removed.', mdJoined: 'Title added to the group.', mdLeft: 'Title moved out of the group.', grpAdded: 'Group added.', grpRemoved: 'Group removed.', dupOpt: 'That name already exists.',
+      pjTitle: 'Projects', pjDesc: 'Every project in one table with a fixed header. Names and percentages can be edited right in the list; allowed employees are managed from the menu on the right.',
+      pjSummary: '{n} projects, {r} with limit rules', pjHint: 'Each row has the same columns; open a project\'s member settings to change who may use it.',
+      merge: 'Merge projects', new: 'New', mergeTarget: 'Project to keep', mergeSources: 'Projects to merge in', mergeConfirm: 'Merge',
+      mergeNote: 'Merging moves the source projects\' existing hours and permissions to the kept project and deactivates the sources. Percentages are not redistributed in this step.', mergeNeed: 'Tick at least one source project.', merged: 'Merged {src} into {dst}.',
+      thCode: 'Code', thName: 'Name', thType: 'Rule type', thPct: 'Percentage columns', thMore: 'More', namePh: 'Project name',
+      ruleTypes: { daily_cap: 'Per-person cap', shared_pool: 'Shared pool' }, moreTip: 'More',
+      pjActive: 'Project active', pjInactive: 'Project inactive', ruleOn: 'Rule active', ruleOff: 'Rule inactive', noRule: 'No limits',
+      moreDesc: 'Percentages stay in the table; this row holds only the project status and actions.',
+      members: 'Members', deactivate: 'Deactivate project', activate: 'Activate project', ruleDeact: 'Deactivate rule', ruleAct: 'Activate rule', ruleDel: 'Remove rule', pjDel: 'Remove project',
+      pjDelConfirm: 'Remove project {c}?', pjDeleted: 'Removed project {c}.', pjToggled: '{c}: {s}.', pjRuleSaved: 'Updated the limit rule for {c}.',
+      newPjTitle: 'New project', fCode: 'Project code', fPjName: 'Project name', codePh: 'e.g. PRJ-005', confirmNew: 'Add project',
+      pjAdded: 'Added project {c}.', pjDup: 'Project code {c} already exists.', pjNeed: 'Enter a project code and name.',
+      memTitle: 'Allowed employees: {c}', memDesc: 'Choose who may report hours on this project. People with access to all projects are marked here too.',
+      allAccess: 'All projects', memSummary: '{n} employees can use this project.', memSaved: 'Updated the allowed employees for {c}.',
+      importTitle: 'Batch-import rules from Excel', importDesc: 'Download the template, fill in the rules and upload it. A preview shows what will be added or updated before anything is applied.',
+      template: 'Download template', templateMsg: 'The demo does not download files.', ruleFile: 'Rules file', previewImport: 'Preview import', applyImport: 'Apply rules', noPreview: 'No import preview loaded yet.',
+      impStats: ['Rows', 'New projects', 'Updated projects', 'New rules', 'Updated rules'],
+      impCols: ['Row', 'Project action', 'Rule action', 'Project', 'Description', 'Active', 'Rule type', 'Role scope', 'Limit %', 'Effective'],
+      acts: { create: 'Create', update: 'Update', none: 'No change' }, yes: 'Yes', no: 'No', applied: 'Applied {n} rules.',
+      spTitle: 'Shared pool preview', spDesc: 'This only previews the shared-pool rules; it does not export Excel. Exports live under Timesheet export.', spRun: 'Run preview',
+      spEmpty: 'There are no shared-pool rules to preview, or no matching entries this month.', spDay: '{n} participants / base share {s}%',
+      spCols: ['ID', 'Name', 'Current %', 'Keep %', 'To fill %', 'Suggested fill'],
+      spHead: 'Role scope: {g} / shared limit: {l}% / days affected: {d}', spNote: 'Fill suggestions follow each employee\'s fill order and top-up settings; an admin confirms the weighted result afterwards.',
+      spSource: 'Fill order {n}', spNoFill: 'No candidate project to fill with',
+      exTitle: 'Timesheet export', exDesc: 'Admins export a month of hours as an Excel file.', exBadge: 'Admins only', bu: 'Business unit', buPh: 'e.g. DEMO-BU',
+      exFirst: 'First-half report', exFull: 'Full-month report',
+      exNote: 'Columns: date, project, employee name, ID, work done, percentage and a monthly-percentage formula; the business unit column takes the default set here. The first half always ends on the 15th.',
+      scope: { first_half: 'First-half', full_month: 'Full-month' },
+      exDone: '{s} report generated: {e} employees, {r} rows, {w} working days. The demo previews the first rows below and downloads nothing.',
+      exCols: ['Date', 'Project', 'Name', 'ID', 'Work done', 'Percent', 'Business unit'], exMore: '…{n} more rows',
+      snapTitle: 'Admin copy of the month', snapDesc: 'Initializing copies the employees\' entries into an admin working copy. Admin edits and exports then use that copy, leaving the employees\' originals untouched.',
+      snapInit: 'Initialize copy', snapReset: 'Re-initialize', snapDone: 'Admin copy for {y}/{m} {r}initialized: {n} entries copied.', snapAgain: 're-',
+      missTitle: 'Missing timesheets', missDesc: 'See who has not finished reporting up to a given date.', asOf: 'As of', missFirst: 'Check first half', missFull: 'Check full month',
+      missMsg: 'Checked {a} to {b} ({s} range): {n} employees, {m} not finished.', missNone: 'As of {d}, nobody is missing entries in this range.', missDays: '{m} days missing / {f} filled',
+      lkTitle: 'Timesheet lock', lkDesc: 'Once locked, employee accounts cannot add or change hours on or before the lock date. Admin edits are not affected.', lkBadge: 'Employee accounts only',
+      effective: 'Locked through', auto: 'Auto-locked through', manual: 'Manually locked through', notSet: 'Not set',
+      lkDate: 'Manual lock date', lkSave: 'Save lock', lkClear: 'Clear manual date', lkSaved: 'Lock settings updated.',
+      lkNote: 'Hours up to the end of last month are locked automatically; on the last day of a month, the whole month is locked. The effective date is the later of the automatic and manual dates.',
+      lkCal: 'Lock calendar', lkCalDesc: 'Shows only whether employee accounts can edit; admin edits are never blocked.', refreshShort: 'Refresh',
+      lkLegend: ['Auto-locked', 'Manually locked', 'Auto + manual', 'Employees can edit'],
+      lkSrc: { automatic: 'Auto lock', manual: 'Manual lock', both: 'Auto + manual', none: 'Editable' },
+      lkSum: '{l} days locked for employees, {o} days editable', lkLocked: 'Locked', lkOpen: 'Open',
+      hdTitle: 'Holidays', hdDesc: 'Maintain the year\'s holidays here; calendars use this list to mark holidays and working days.', hdSummary: '{n} holidays set for {y}',
+      prevYear: 'Previous year', nextYear: 'Next year', hdImport: 'Import holidays', hdImported: 'Imported {n} holidays.', hdCal: 'Holiday calendar', hdCalDesc: 'Click a date to add or edit a holiday.',
+      hdCols: ['Date', 'Holiday'], hdNone: 'No holidays set.', hdKicker: 'Holiday', hdNew: 'New holiday', hdEdit: 'Edit holiday',
+      hdDate: 'Date', hdName: 'Name', hdNamePh: 'e.g. Company demo day', hdSaved: 'Holiday saved.', hdDeleted: 'Holiday deleted.',
+      holidays: [['2026-01-01', 'New Year\'s Day'], ['2026-02-16', 'Lunar New Year'], ['2026-02-17', 'Lunar New Year'], ['2026-02-18', 'Lunar New Year'], ['2026-04-03', 'Children\'s Day (observed)'], ['2026-04-06', 'Tomb Sweeping Day (observed)'],
+        ['2026-05-01', 'Labour Day'], ['2026-06-19', 'Dragon Boat Festival'], ['2026-09-25', 'Mid-Autumn Festival'], ['2026-10-09', 'National Day (observed)'], ['2026-12-25', 'Company demo day']],
+      importHol: [['01-01', 'New Year\'s Day'], ['05-01', 'Labour Day'], ['10-10', 'National Day'], ['12-25', 'Company demo day']],
+      auTitle: 'Activity log', auDesc: 'Sign-ins, password resets, employee, project and rule changes and shared-pool previews are kept here for later review.', auSummary: '{n} entries',
+      auSearch: 'Search', auPh: 'Event, employee ID or project code', auBtn: 'Search', auCols: ['Time', 'Event', 'By', 'Affects', 'Details'], auNone: 'No activity to show.',
+      metaDate: 'Date: {d}', metaProject: 'Project: {c}', metaLock: 'Manual lock through {d}', metaLockClear: 'Manual lock cleared', metaMerge: '{src} merged into {dst}',
+      ev: { login_succeeded: 'Signed in', login_failed: 'Sign-in failed', timesheet_submitted: 'Hours submitted', timesheet_support_submitted: 'Admin adjusted hours',
+        project_created: 'Project added', project_activated: 'Project activated', project_deactivated: 'Project deactivated', project_deleted: 'Project deleted', project_merged: 'Projects merged',
+        project_rule_updated: 'Project rule updated', project_rule_deleted: 'Project rule deleted', project_rule_import_applied: 'Rule import applied', project_permissions_assigned: 'Project members assigned',
+        shared_pool_settlement_previewed: 'Shared pool previewed', employee_created: 'Employee added', employee_updated: 'Employee updated', employee_deleted: 'Employee removed',
+        employee_temporary_password_issued: 'Temporary password issued', holiday_created: 'Holiday added', holiday_updated: 'Holiday updated', holiday_deleted: 'Holiday deleted',
+        holiday_imported: 'Holidays imported', timesheet_lock_updated: 'Timesheet lock updated' },
+      auditSeed: [['2026-11-26 09:12', 'login_succeeded', 'E001', 'E001', '-'], ['2026-11-26 08:40', 'login_succeeded', 'admin-demo', 'admin-demo', '-'],
+        ['2026-11-25 18:02', 'timesheet_support_submitted', 'admin-demo', 'E002', 'Date: 2026-11-24'], ['2026-11-25 17:40', 'timesheet_submitted', 'E002', 'E002', 'Date: 2026-11-25'],
+        ['2026-11-24 10:15', 'project_rule_updated', 'admin-demo', '-', 'Project: PRJ-002, shared pool 250%'], ['2026-11-20 14:31', 'employee_temporary_password_issued', 'admin-demo', 'E006', '-'],
+        ['2026-11-20 14:30', 'employee_created', 'admin-demo', 'E006', '-'], ['2026-11-18 11:05', 'login_failed', '-', 'E004', 'Reason: wrong password'],
+        ['2026-11-16 09:00', 'timesheet_lock_updated', 'admin-demo', '-', 'Manual lock through 2026-11-15'], ['2026-11-02 16:20', 'holiday_created', 'admin-demo', '-', '2026-12-25 Company demo day']],
+    },
+  },
+}[lang];
+const a = text.a;
+const id = (k: string) => `tsa-${k}-${lang}`;
+---
+<DemoFrame name="timesheet" title={text.frame} lang={lang} t={text} bare>
+  <div class="d-tabs tsx-views" role="tablist">
+    <button type="button" class="d-tab" role="tab" data-view="emp" aria-selected="true">{text.views.emp}</button>
+    <button type="button" class="d-tab" role="tab" data-view="admin" aria-selected="false">{text.views.admin}</button>
+  </div>
+  <div class="demo-ctl" data-q="ctlEmp">
+    <span>{text.demoHint}</span>
+    <button type="button" data-q="demoExcel">{text.demoExcel}</button>
+  </div>
+  <div class="demo-ctl" data-q="ctlAdmin" hidden><span>{text.adminHint}</span></div>
+  <div class="tsx">
+    <div data-q="viewEmp">
+    <!-- 填報頁 -->
+    <div data-q="pageEntry" class="tsx-wrap">
+      <header class="tsx-card"><p class="tsx-h1">{text.h1}</p><p class="tsx-sub">{text.sub}</p></header>
+      <section class="tsx-card">
+        <h3>{text.empTitle}</h3>
+        <div class="tsx-grid3">
+          <div>
+            <label class="tsx-lbl" for={`ts-emp-${lang}`}>{text.empId} <span class="req">*</span></label>
+            <div class="tsx-flex"><input id={`ts-emp-${lang}`} class="tsx-in tsx-grow" data-q="empId" placeholder={text.empPh} value="E001" /><button class="tsx-btn blue" type="button" data-q="lookup">{text.lookup}</button></div>
+            <p class="tsx-err" data-q="empErr" hidden></p>
+          </div>
+          <div><span class="tsx-lbl">{text.name}</span><p class="tsx-ro" data-q="empName">-</p></div>
+          <div><span class="tsx-lbl">{text.dept}</span><p class="tsx-ro" data-q="empDept">-</p></div>
+        </div>
+      </section>
+      <section class="tsx-card">
+        <h3>{text.dateTitle}</h3>
+        <div class="tsx-flex tsx-fw tsx-end">
+          <div><label class="tsx-lbl" for={`ts-date-${lang}`}>{text.date} <span class="req">*</span></label><input id={`ts-date-${lang}`} type="date" class="tsx-in" data-q="date" /></div>
+          <div class="tsx-flex"><button class="tsx-btn gray" type="button" data-q="loadExisting" disabled>{text.loadExisting}</button><button class="tsx-btn green" type="button" data-q="copyLast" disabled>{text.copyLast}</button></div>
+        </div>
+        <div class="tsx-excel">
+          <div><span class="tsx-lbl">{text.excelLabel}</span><span class="tsx-in tsx-file" data-q="excelFile" aria-disabled="true">{text.noFile}</span></div>
+          <button class="tsx-btn purple" type="button" data-q="importExcel" disabled>{text.importExcel}</button>
+          <span class="tsx-muted">{text.excelFormat}</span>
+        </div>
+      </section>
+      <section class="tsx-card">
+        <div class="tsx-head"><h3>{text.entriesTitle}</h3><button class="tsx-btn blue" type="button" data-q="addRow" disabled>{text.addRow}</button></div>
+        <div class="tsx-scroll">
+          <table class="tsx-table">
+            <thead><tr><th class="w48">{text.colProject} <span class="req">*</span></th><th>{text.colContent} <span class="req">*</span></th><th class="c w32">{text.colPct} <span class="req">*</span></th><th class="c w20">{text.colOp}</th></tr></thead>
+            <tbody data-q="rows"></tbody>
+            <tfoot><tr><td colspan="2" class="r b">{text.total}</td><td class="c"><span class="tsx-total" data-q="total">0</span> %</td><td></td></tr></tfoot>
+          </table>
+        </div>
+        <div class="tsx-msgs" data-q="msgs" hidden></div>
+        <div class="tsx-flex tsx-right"><button class="tsx-btn light" type="button" data-q="clearAll">{text.clearAll}</button><button class="tsx-btn blue6" type="button" data-q="submit" disabled>{text.submit}</button></div>
+      </section>
+      <nav class="tsx-card tsx-nav"><button type="button" class="tsx-link" data-q="toMonthly">{text.toMonthly}</button></nav>
+    </div>
+
+    <!-- 本月紀錄頁 -->
+    <div data-q="pageMonthly" class="tsx-wrap" hidden>
+      <header class="tsx-card"><p class="tsx-h1">{text.mTitle}</p><p class="tsx-sub">{text.mSub}</p></header>
+      <section class="tsx-card">
+        <h3>{text.query}</h3>
+        <div class="tsx-grid4">
+          <div><label class="tsx-lbl" for={`ts-memp-${lang}`}>{text.empId} <span class="req">*</span></label><input id={`ts-memp-${lang}`} class="tsx-in tsx-full" data-q="mEmp" placeholder={text.empPh} /></div>
+          <div><label class="tsx-lbl" for={`ts-year-${lang}`}>{text.year}</label><select id={`ts-year-${lang}`} class="tsx-in tsx-full" data-q="mYear"><option>2025</option><option selected>2026</option></select></div>
+          <div><label class="tsx-lbl" for={`ts-month-${lang}`}>{text.month}</label><select id={`ts-month-${lang}`} class="tsx-in tsx-full" data-q="mMonth">{Array.from({ length: 12 }, (_, i) => <option value={i + 1} selected={i === 10}>{text.monthOpt.replace('{m}', String(i + 1))}</option>)}</select></div>
+          <div><button class="tsx-btn blue tsx-full" type="button" data-q="mQuery">{text.lookup}</button></div>
+        </div>
+        <p class="tsx-err" data-q="mErr" hidden></p>
+      </section>
+      <section class="tsx-card" data-q="mSummary" hidden>
+        <h3>{text.summary}</h3>
+        <div class="tsx-grid3">
+          <div class="tsx-stat bl"><p>{text.filled}</p><strong data-q="mFilled">0</strong></div>
+          <div class="tsx-stat gr"><p>{text.working}</p><strong data-q="mWorking">0</strong></div>
+          <div class="tsx-stat ye"><p>{text.rate}</p><strong data-q="mRate">0%</strong></div>
+        </div>
+      </section>
+      <section class="tsx-card" data-q="mRecords" hidden>
+        <h3>{text.records}</h3>
+        <div class="tsx-days" data-q="mList"></div>
+        <p class="tsx-none" data-q="mNone" hidden>{text.noRecords}</p>
+      </section>
+      <nav class="tsx-card tsx-nav"><button type="button" class="tsx-link" data-q="back">{text.back}</button></nav>
+    </div>
+    </div>
+
+    <!-- 管理員後台（照 admin.html） -->
+    <div data-q="viewAdmin" class="tsx-adm" hidden>
+      <header class="tsx-acard tsx-ahead">
+        <div><p class="tsx-kicker">Admin Workspace</p><p class="tsx-ah1">{a.h1}</p><p class="tsx-adesc">{a.intro}</p></div>
+        <button type="button" class="tsx-ab dark" data-q="aLogout">{a.logout}</button>
+      </header>
+      <div class="tsx-alayout">
+        <aside class="tsx-acard tsx-aside">
+          <p class="tsx-navt">{a.navTitle}</p>
+          <nav class="tsx-anav">{a.nav.map(([k, l]) => <button type="button" data-nav={k} aria-current={k === 'employees' ? 'page' : 'false'}>{l}</button>)}</nav>
+        </aside>
+        <div class="tsx-amain">
+          <!-- 員工管理：名單 -->
+          <section data-sec="employees" data-q="secDir">
+            <div class="tsx-acard">
+              <div class="tsx-newemp">
+                <h3>{a.newTitle}</h3><p class="tsx-adesc">{a.newDesc}</p>
+                <form class="tsx-afrm" data-q="newEmpForm">
+                  <div><label class="tsx-lbl" for={id('nid')}>{a.fId}</label><input id={id('nid')} class="tsx-ain" data-q="newEmpId" placeholder={a.newIdPh} value="E007" /></div>
+                  <div><label class="tsx-lbl" for={id('nname')}>{a.fName}</label><input id={id('nname')} class="tsx-ain" data-q="newEmpName" placeholder={a.newNamePh} value={a.sampleName.replace('{l}', 'G')} /></div>
+                  <div><label class="tsx-lbl" for={id('ndept')}>{a.fDept}</label><select id={id('ndept')} class="tsx-ain" data-q="newEmpDept"></select></div>
+                  <div><label class="tsx-lbl" for={id('nrole')}>{a.fRole}</label><select id={id('nrole')} class="tsx-ain" data-q="newEmpRole"></select></div>
+                  <button type="submit" class="tsx-ab emerald">{a.addBtn}</button>
+                </form>
+                <div class="tsx-amsg" data-q="newEmpMsg" hidden></div>
+              </div>
+              <div class="tsx-mt6"><h3>{a.listTitle}</h3><p class="tsx-adesc">{a.listDesc}</p></div>
+              <form class="tsx-afrm" data-q="dirForm">
+                <div class="wide"><label class="tsx-lbl" for={id('dq')}>{a.search}</label><input id={id('dq')} class="tsx-ain" data-q="dirQuery" placeholder={a.searchPh} /></div>
+                <button type="submit" class="tsx-ab slate">{a.searchBtn}</button>
+                <button type="button" class="tsx-ab out" data-q="dirRefresh">{a.refresh}</button>
+              </form>
+              <p class="tsx-asum" data-q="dirSummary"></p>
+              <div class="tsx-amsg" data-q="dirMsg" hidden></div>
+              <div class="tsx-elist" data-q="dirList"></div>
+            </div>
+          </section>
+
+          <!-- 員工管理：單一員工 -->
+          <section data-sec="employees" data-q="secDetail" class="tsx-stack" hidden>
+            <div class="tsx-acard">
+              <div class="tsx-between"><div><h3>{a.detailTitle}</h3><p class="tsx-adesc">{a.detailDesc}</p></div><button type="button" class="tsx-ab out sm" data-q="detailBack">{a.back}</button></div>
+              <div class="tsx-edhead"><div><p class="tsx-edname" data-q="edName">-</p><p class="tsx-adesc" data-q="edMeta">-</p></div><span class="tsx-pill" data-q="edBadge">-</span></div>
+              <div class="tsx-two"><div class="tsx-infobox"><p class="tsx-small">{a.recentLogin}</p><p class="tsx-b" data-q="edLast"></p></div><div class="tsx-infobox"><p class="tsx-small">{a.loginStatus}</p><p data-q="edStatus"></p></div></div>
+              <form class="tsx-edform" data-q="edForm">
+                <div class="tsx-note">{a.editNote}</div>
+                <div class="tsx-two">
+                  <div><label class="tsx-lbl" for={id('eid')}>{a.fId}</label><input id={id('eid')} class="tsx-ain" data-q="edId" /></div>
+                  <div><label class="tsx-lbl" for={id('ename')}>{a.fName}</label><input id={id('ename')} class="tsx-ain" data-q="edNameIn" /></div>
+                  <div><label class="tsx-lbl" for={id('edept')}>{a.fDept}</label><select id={id('edept')} class="tsx-ain" data-q="edDept"></select></div>
+                  <div><label class="tsx-lbl" for={id('erole')}>{a.fRole}</label><select id={id('erole')} class="tsx-ain" data-q="edRole"></select></div>
+                </div>
+                <label class="tsx-allp"><input type="checkbox" data-q="edAll" /><span><b>{a.allProj}</b><small>{a.allProjDesc}</small></span></label>
+                <div class="tsx-infobox"><h4>{a.loginInfo}</h4><p class="tsx-adesc">{a.loginInfoDesc}</p></div>
+                <button type="submit" class="tsx-ab indigo">{a.save}</button>
+              </form>
+              <div class="tsx-amsg" data-q="edMsg" hidden></div>
+            </div>
+            <div class="tsx-acard">
+              <div class="tsx-between">
+                <div><h3>{a.supTitle}</h3><p class="tsx-adesc" data-q="supLabel">-</p></div>
+                <div class="tsx-afrm tsx-m0">
+                  <div class="sm"><label class="tsx-lbl" for={id('sy')}>{a.year}</label><input id={id('sy')} type="number" min="2000" max="2100" class="tsx-ain" data-q="supYear" /></div>
+                  <div class="sm"><label class="tsx-lbl" for={id('sm')}>{a.month}</label><input id={id('sm')} type="number" min="1" max="12" class="tsx-ain" data-q="supMonth" /></div>
+                  <button type="button" class="tsx-ab indigo" data-q="supRefresh">{a.refreshCal}</button>
+                </div>
+              </div>
+              <div class="tsx-subcard">
+                <div class="tsx-between"><div><h4>{a.calTitle}</h4><p class="tsx-adesc">{a.calDesc}</p></div>
+                  <div class="tsx-flex tsx-ac"><button type="button" class="tsx-ab out sm" data-q="supPrev">{a.prev}</button><p class="tsx-b" data-q="supMonthLabel">-</p><button type="button" class="tsx-ab out sm" data-q="supNext">{a.next}</button></div></div>
+                <div class="tsx-two tsx-mt4">
+                  <div class="tsx-infobox"><h5>{a.firstHalf}</h5><div class="tsx-between tsx-small"><span>{a.filledOf}</span><span data-q="supH1">- / -</span></div><div class="tsx-prog"><div data-q="supH1Bar"></div></div></div>
+                  <div class="tsx-infobox"><h5>{a.secondHalf}</h5><div class="tsx-between tsx-small"><span>{a.filledOf}</span><span data-q="supH2">- / -</span></div><div class="tsx-prog"><div data-q="supH2Bar"></div></div></div>
+                </div>
+                <div class="tsx-legend">{a.legend.map((l, i) => <span><i class={`tsx-dot s${i}`}></i>{l}</span>)}</div>
+                <div class="tsx-cal" data-q="supCal"></div>
+              </div>
+              <div class="tsx-empty tsx-mt4" data-q="supEmpty">{a.pickDay}</div>
+              <div class="tsx-subcard" data-q="supEditor" hidden>
+                <div class="tsx-between"><div><h4>{a.edTitle}</h4><p class="tsx-adesc">{a.edDesc}</p></div><span class="tsx-pill in">{a.editing}<span data-q="supDate">-</span></span></div>
+                <div class="tsx-flex tsx-ac tsx-mt4"><button type="button" class="tsx-ab slate sm" data-q="supAdd">{a.addRow}</button><button type="button" class="tsx-ab out sm" data-q="supCopy">{a.copyPrev}</button><span class="tsx-small" data-q="supSum"></span><span class="tsx-small tsx-b" data-q="supTotal"></span></div>
+                <div class="tsx-aerr" data-q="supErr" hidden></div>
+                <div class="tsx-amsg" data-q="supMsg" hidden></div>
+                <div class="tsx-ascroll tsx-mt4"><table class="tsx-atbl wide"><thead><tr>{a.supCols.map((c, i) => <th class={i === 3 ? 'r' : ''}>{c}</th>)}</tr></thead><tbody data-q="supRows"></tbody></table></div>
+                <div class="tsx-flex tsx-jend tsx-mt4"><button type="button" class="tsx-ab indigo" data-q="supSave">{a.saveChanges}</button></div>
+              </div>
+            </div>
+            <div class="tsx-acard">
+              <h3>{a.permTitle}</h3><p class="tsx-adesc">{a.permDesc}</p>
+              <div class="tsx-flex tsx-mt4"><button type="button" class="tsx-ab out sm" data-q="permAll">{a.selectAll}</button><button type="button" class="tsx-ab out sm" data-q="permClear">{a.clear}</button></div>
+              <p class="tsx-asum" data-q="permSum"></p>
+              <div class="tsx-plist" data-q="permList"></div>
+            </div>
+          </section>
+
+          <!-- 職稱 / 部門 -->
+          <section data-sec="master" data-q="secMaster" hidden>
+            <div class="tsx-acard">
+              <div class="tsx-between"><div><h3>{a.mdTitle}</h3><p class="tsx-adesc">{a.mdDesc}</p></div><span class="tsx-pill gy">{a.mdBadge}</span></div>
+              <div class="tsx-md tsx-mt4">
+                <div class="tsx-subcard tsx-m0"><h4>{a.grpTitle}</h4><p class="tsx-adesc">{a.grpDesc}</p>
+                  <form class="tsx-inl" data-q="grpForm"><input class="tsx-ain" data-q="grpName" placeholder={a.grpPh} aria-label={a.grpAdd} /><button type="submit" class="tsx-ab indigo">{a.grpAdd}</button></form>
+                  <div class="tsx-glist" data-q="grpList"></div></div>
+                <div class="tsx-subcard tsx-m0" data-q="grpEditor"></div>
+              </div>
+              <div class="tsx-md tsx-mt4">
+                <form class="tsx-subcard tsx-m0" data-q="roleForm" data-kind="role"><label class="tsx-lbl" for={id('nrl')}>{a.newRole}</label><div class="tsx-inl"><input id={id('nrl')} class="tsx-ain" data-q="roleName" placeholder={a.rolePh} /><button type="submit" class="tsx-ab slate">{a.add}</button></div><div class="tsx-olist" data-q="roleList"></div></form>
+                <form class="tsx-subcard tsx-m0" data-q="deptForm" data-kind="dept"><label class="tsx-lbl" for={id('ndp')}>{a.newDept}</label><div class="tsx-inl"><input id={id('ndp')} class="tsx-ain" data-q="deptName" placeholder={a.deptPh} /><button type="submit" class="tsx-ab slate">{a.add}</button></div><div class="tsx-olist" data-q="deptList"></div></form>
+              </div>
+              <div class="tsx-amsg" data-q="mdMsg" hidden></div>
+            </div>
+          </section>
+
+          <!-- 專案管理 -->
+          <section data-sec="projects" hidden>
+            <div class="tsx-acard">
+              <div class="tsx-between"><div><h3>{a.pjTitle}</h3><p class="tsx-adesc">{a.pjDesc}</p></div><p class="tsx-asum tsx-m0" data-q="pjSummary"></p></div>
+              <div class="tsx-between tsx-hintbar"><p class="tsx-small">{a.pjHint}</p><div class="tsx-flex"><button type="button" class="tsx-ab amber sm" data-q="pjMergeBtn">{a.merge}</button><button type="button" class="tsx-ab indigo sm" data-q="pjNewBtn">{a.new}</button></div></div>
+              <div class="tsx-merge" data-q="pjMerge" hidden>
+                <div class="tsx-afrm tsx-m0">
+                  <div><label class="tsx-lbl" for={id('mt')}>{a.mergeTarget}</label><select id={id('mt')} class="tsx-ain" data-q="mergeTarget"></select></div>
+                  <div class="wide"><p class="tsx-lbl">{a.mergeSources}</p><div class="tsx-flex" data-q="mergeSrc"></div></div>
+                  <div class="tsx-flex"><button type="button" class="tsx-ab amber" data-q="mergeOk">{a.mergeConfirm}</button><button type="button" class="tsx-ab out" data-q="mergeCancel">{a.cancel}</button></div>
+                </div>
+                <p class="tsx-small tsx-mt2">{a.mergeNote}</p>
+              </div>
+              <div class="tsx-amsg" data-q="pjMsg" hidden></div>
+              <div class="tsx-ascroll tsx-mt4"><table class="tsx-atbl tsx-pjt" data-q="pjTable"></table></div>
+              <div class="tsx-subcard tsx-mt6">
+                <div class="tsx-between"><div><h4>{a.importTitle}</h4><p class="tsx-adesc">{a.importDesc}</p></div><button type="button" class="tsx-ab out sm" data-q="impTpl">{a.template}</button></div>
+                <div class="tsx-afrm">
+                  <div><span class="tsx-lbl">{a.ruleFile}</span><span class="tsx-ain tsx-filebox">project_rules_demo.xlsx</span></div>
+                  <button type="button" class="tsx-ab slate" data-q="impPreview">{a.previewImport}</button>
+                  <button type="button" class="tsx-ab indigo" data-q="impApply" disabled>{a.applyImport}</button>
+                </div>
+                <div class="tsx-amsg" data-q="impMsg" hidden></div>
+                <div class="tsx-mt4" data-q="impBox"><div class="tsx-empty">{a.noPreview}</div></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 平均池試算 -->
+          <section data-sec="pool" hidden>
+            <div class="tsx-acard">
+              <h3>{a.spTitle}</h3><p class="tsx-adesc">{a.spDesc}</p>
+              <form class="tsx-afrm" data-q="spForm">
+                <div class="sm"><label class="tsx-lbl" for={id('spy')}>{a.year}</label><input id={id('spy')} type="number" min="2000" max="2100" class="tsx-ain" data-q="spYear" value="2026" /></div>
+                <div class="sm"><label class="tsx-lbl" for={id('spm')}>{a.month}</label><input id={id('spm')} type="number" min="1" max="12" class="tsx-ain" data-q="spMonth" value="11" /></div>
+                <button type="submit" class="tsx-ab fuchsia">{a.spRun}</button>
+              </form>
+              <div class="tsx-mt4" data-q="spResult"></div>
+            </div>
+          </section>
+
+          <!-- 工時匯出 -->
+          <section data-sec="exports" hidden>
+            <div class="tsx-acard">
+              <div class="tsx-between"><div><h3>{a.exTitle}</h3><p class="tsx-adesc">{a.exDesc}</p></div><span class="tsx-pill in">{a.exBadge}</span></div>
+              <form class="tsx-afrm" data-q="exForm">
+                <div class="sm"><label class="tsx-lbl" for={id('exy')}>{a.year}</label><input id={id('exy')} type="number" min="2000" max="2100" class="tsx-ain" data-q="exYear" value="2026" /></div>
+                <div class="sm"><label class="tsx-lbl" for={id('exm')}>{a.month}</label><input id={id('exm')} type="number" min="1" max="12" class="tsx-ain" data-q="exMonth" value="11" /></div>
+                <div><label class="tsx-lbl" for={id('bu')}>{a.bu}</label><input id={id('bu')} class="tsx-ain" data-q="exBu" value="DEMO-BU" placeholder={a.buPh} /></div>
+                <div class="tsx-flex"><button type="submit" data-scope="first_half" class="tsx-ab indigo">{a.exFirst}</button><button type="submit" data-scope="full_month" class="tsx-ab slate">{a.exFull}</button></div>
+              </form>
+              <div class="tsx-note tsx-mt4">{a.exNote}</div>
+              <div class="tsx-amsg" data-q="exMsg" hidden></div>
+              <div data-q="exPreview"></div>
+              <div class="tsx-subcard tsx-mt4">
+                <div class="tsx-between"><div><h4>{a.snapTitle}</h4><p class="tsx-adesc">{a.snapDesc}</p></div><div class="tsx-flex"><button type="button" class="tsx-ab slate sm" data-q="snapInit">{a.snapInit}</button><button type="button" class="tsx-ab red-out sm" data-q="snapReset">{a.snapReset}</button></div></div>
+                <div class="tsx-amsg" data-q="snapMsg" hidden></div>
+              </div>
+              <div class="tsx-subcard tsx-warnbox tsx-mt4">
+                <h4>{a.missTitle}</h4><p class="tsx-adesc">{a.missDesc}</p>
+                <form class="tsx-afrm" data-q="missForm">
+                  <div><label class="tsx-lbl" for={id('asof')}>{a.asOf}</label><input id={id('asof')} type="date" class="tsx-ain" data-q="missDate" value="2026-11-26" /></div>
+                  <button type="submit" data-scope="first_half" class="tsx-ab amber">{a.missFirst}</button>
+                  <button type="submit" data-scope="full_month" class="tsx-ab orange">{a.missFull}</button>
+                </form>
+                <div class="tsx-amsg" data-q="missMsg" hidden></div>
+                <div class="tsx-mlist" data-q="missList"></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 工時鎖定 -->
+          <section data-sec="lock" hidden>
+            <div class="tsx-acard">
+              <div class="tsx-between"><div><h3>{a.lkTitle}</h3><p class="tsx-adesc">{a.lkDesc}</p></div><span class="tsx-pill am">{a.lkBadge}</span></div>
+              <div class="tsx-three tsx-mt4">
+                <div class="tsx-infobox"><p class="tsx-small">{a.effective}</p><p class="tsx-big" data-q="lkEff"></p></div>
+                <div class="tsx-infobox"><p class="tsx-small">{a.auto}</p><p class="tsx-big" data-q="lkAuto"></p></div>
+                <div class="tsx-infobox"><p class="tsx-small">{a.manual}</p><p class="tsx-big" data-q="lkManual"></p></div>
+              </div>
+              <form class="tsx-afrm" data-q="lkForm">
+                <div><label class="tsx-lbl" for={id('lkd')}>{a.lkDate}</label><input id={id('lkd')} type="date" class="tsx-ain" data-q="lkDate" /></div>
+                <div class="tsx-flex"><button type="submit" class="tsx-ab dark">{a.lkSave}</button><button type="button" class="tsx-ab out" data-q="lkClear">{a.lkClear}</button></div>
+              </form>
+              <div class="tsx-note tsx-mt4">{a.lkNote}</div>
+              <div class="tsx-amsg" data-q="lkMsg" hidden></div>
+              <div class="tsx-subcard tsx-mt4">
+                <div class="tsx-between"><div><h4>{a.lkCal}</h4><p class="tsx-adesc">{a.lkCalDesc}</p></div>
+                  <div class="tsx-afrm tsx-m0">
+                    <button type="button" class="tsx-ab out sm" data-q="lkPrev">{a.prev}</button>
+                    <div class="sm"><label class="tsx-lbl" for={id('lky')}>{a.year}</label><input id={id('lky')} type="number" min="2000" max="2100" class="tsx-ain" data-q="lkYear" /></div>
+                    <div class="sm"><label class="tsx-lbl" for={id('lkm')}>{a.month}</label><input id={id('lkm')} type="number" min="1" max="12" class="tsx-ain" data-q="lkMonth" /></div>
+                    <button type="button" class="tsx-ab dark sm" data-q="lkRefresh">{a.refreshShort}</button>
+                    <button type="button" class="tsx-ab out sm" data-q="lkNext">{a.next}</button>
+                  </div></div>
+                <div class="tsx-legend">{a.lkLegend.map((l, i) => <span><i class={`tsx-dot l${i}`}></i>{l}</span>)}</div>
+                <div class="tsx-between tsx-mb2"><p class="tsx-b" data-q="lkLabel"></p><p class="tsx-small" data-q="lkSum"></p></div>
+                <div class="tsx-cal tsx-lcal" data-q="lkCal"></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 休假日 -->
+          <section data-sec="holidays" hidden>
+            <div class="tsx-acard">
+              <div class="tsx-between"><div><h3>{a.hdTitle}</h3><p class="tsx-adesc">{a.hdDesc}</p></div><p class="tsx-asum tsx-m0" data-q="hdSummary"></p></div>
+              <div class="tsx-mt4"><label class="tsx-lbl" for={id('hdy')}>{a.year}</label>
+                <div class="tsx-flex"><button type="button" class="tsx-ab out" data-q="hdPrev">{a.prevYear}</button><input id={id('hdy')} type="number" min="2000" max="2100" class="tsx-ain tsx-w7" data-q="hdYear" /><button type="button" class="tsx-ab out" data-q="hdNext">{a.nextYear}</button><button type="button" class="tsx-ab emerald" data-q="hdImport">{a.hdImport}</button></div></div>
+              <div class="tsx-amsg" data-q="hdMsg" hidden></div>
+              <div class="tsx-subcard tsx-mt4"><h4>{a.hdCal}</h4><p class="tsx-adesc">{a.hdCalDesc}</p><div class="tsx-hgrid tsx-mt4" data-q="hdGrid"></div></div>
+              <div class="tsx-ascroll tsx-mt4"><table class="tsx-atbl"><thead><tr>{a.hdCols.map((c) => <th>{c}</th>)}</tr></thead><tbody data-q="hdList"></tbody></table></div>
+            </div>
+          </section>
+
+          <!-- 操作紀錄 -->
+          <section data-sec="audit" hidden>
+            <div class="tsx-acard">
+              <div class="tsx-between"><div><h3>{a.auTitle}</h3><p class="tsx-adesc">{a.auDesc}</p></div><p class="tsx-asum tsx-m0" data-q="auSummary"></p></div>
+              <form class="tsx-afrm" data-q="auForm">
+                <div class="wide"><label class="tsx-lbl" for={id('auq')}>{a.auSearch}</label><input id={id('auq')} class="tsx-ain" data-q="auQuery" placeholder={a.auPh} /></div>
+                <button type="submit" class="tsx-ab slate">{a.auBtn}</button>
+              </form>
+              <div class="tsx-ascroll tsx-mt4"><table class="tsx-atbl wide"><thead><tr>{a.auCols.map((c) => <th>{c}</th>)}</tr></thead><tbody data-q="auList"></tbody></table></div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <div class="tsx-modal" data-q="modal" hidden>
+      <div class="tsx-modal-box" role="dialog" aria-modal="true"><div class="tsx-check" aria-hidden="true">✓</div><h4>{text.okTitle}</h4><div class="tsx-okmsg" data-q="okMsg"></div><button class="tsx-btn blue" type="button" data-q="closeModal">{text.ok}</button></div>
+    </div>
+  </div>
+  <!-- 放在 .tsx 外面：.tsx 是 container，裡面的 position: fixed 會以它為準而不是視窗 -->
+  <div class="tsx-layer">
+    <div class="tsx-modal tsx-amodal" data-q="aModal" hidden></div>
+    <div class="tsx-toasts" data-q="toasts" aria-live="polite"></div>
+  </div>
+</DemoFrame>
+
+<style is:global>
+  /* 原專案用 Tailwind；這裡把用到的 Tailwind 樣式寫成 .tsx 前綴的 CSS，顏色與間距照 Tailwind 預設值。 */
+  .tsx-views { padding: 0 0.8rem; }
+  .tsx { container: tsx / inline-size; position: relative; background: #f3f4f6; color: #1f2937; font-family: ui-sans-serif, system-ui, "Segoe UI", "Noto Sans TC", sans-serif; font-size: 16px; line-height: 1.5; }
+  .tsx-layer { color: #1f2937; font-family: ui-sans-serif, system-ui, "Segoe UI", "Noto Sans TC", sans-serif; font-size: 16px; line-height: 1.5; }
+  .tsx *, .tsx *::before, .tsx *::after, .tsx-layer *, .tsx-layer *::before, .tsx-layer *::after { box-sizing: border-box; }
+  .tsx [hidden], .tsx-layer [hidden] { display: none !important; }
+  .tsx button, .tsx input, .tsx select, .tsx-layer button, .tsx-layer input { font: inherit; }
+  .tsx h3, .tsx h4, .tsx h5, .tsx p, .tsx-layer h4, .tsx-layer p { margin: 0; }
+  .tsx-wrap { padding: 32px 16px; display: grid; gap: 24px; }
+  .tsx-card { background: #fff; border-radius: 8px; box-shadow: 0 4px 6px -1px rgba(0,0,0,.1), 0 2px 4px -2px rgba(0,0,0,.1); padding: 24px; min-width: 0; }
+  .tsx .tsx-h1 { font-size: 1.5rem; font-weight: 700; color: #1f2937; }
+  .tsx-sub { color: #4b5563; margin-top: 4px !important; }
+  .tsx h3 { font-size: 1.125rem; font-weight: 600; color: #374151; margin-bottom: 16px; }
+  .tsx-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; }
+  .tsx-head h3 { margin: 0; }
+  .tsx-lbl { display: block; font-size: 0.875rem; font-weight: 500; color: #374151; margin-bottom: 4px; }
+  .tsx .req { color: #ef4444; }
+  .tsx-in { border: 1px solid #d1d5db; border-radius: 6px; padding: 8px 12px; background: #fff; color: #1f2937; min-width: 0; }
+  .tsx-in:focus { outline: none; border-color: #3b82f6; box-shadow: 0 0 0 2px rgba(59,130,246,.2); }
+  .tsx-full { width: 100%; }
+  .tsx-grow { flex: 1 1 auto; }
+  .tsx-file { display: inline-block; color: #6b7280; min-width: 220px; }
+  .tsx-file[aria-disabled="true"] { opacity: .6; }
+  .tsx-ro { border: 1px solid #e5e7eb; background: #f9fafb; border-radius: 6px; padding: 8px 12px; color: #4b5563; }
+  .tsx-err { color: #ef4444; font-size: .875rem; margin-top: 4px !important; }
+  .tsx-flex { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tsx-flex.tsx-fw { flex-wrap: wrap; gap: 16px; }
+  .tsx-fw > * { min-width: 0; max-width: 100%; }
+  .tsx-end { align-items: flex-end; }
+  .tsx-right { justify-content: flex-end; gap: 16px; margin-top: 24px; }
+  .tsx-grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .tsx-grid4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; align-items: end; }
+  .tsx-btn { border: 0; border-radius: 6px; padding: 8px 16px; color: #fff; cursor: pointer; white-space: nowrap; transition: background-color .15s; }
+  .tsx-btn:disabled { opacity: .5; cursor: not-allowed; }
+  .tsx-btn.blue { background: #3b82f6; } .tsx-btn.blue:not(:disabled):hover { background: #2563eb; }
+  .tsx-btn.blue6 { background: #2563eb; padding: 8px 24px; } .tsx-btn.blue6:not(:disabled):hover { background: #1d4ed8; }
+  .tsx-btn.gray { background: #6b7280; } .tsx-btn.gray:not(:disabled):hover { background: #4b5563; }
+  .tsx-btn.green { background: #22c55e; } .tsx-btn.green:not(:disabled):hover { background: #16a34a; }
+  .tsx-btn.purple { background: #a855f7; } .tsx-btn.purple:not(:disabled):hover { background: #9333ea; }
+  .tsx-btn.light { background: #d1d5db; color: #374151; padding: 8px 24px; } .tsx-btn.light:hover { background: #9ca3af; }
+  .tsx-excel { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px; margin-top: 16px; padding-top: 16px; border-top: 1px solid #e5e7eb; }
+  .tsx-muted { color: #6b7280; font-size: .875rem; padding-bottom: 8px; }
+  .tsx-scroll { overflow-x: auto; }
+  .tsx-table { width: 100%; border-collapse: collapse; min-width: 560px; }
+  .tsx-table th { background: #f9fafb; border: 1px solid #e5e7eb; padding: 8px 16px; text-align: left; font-size: .875rem; font-weight: 500; color: #374151; }
+  .tsx-table td { border: 1px solid #e5e7eb; padding: 4px 8px; }
+  .tsx-table tfoot td { background: #f9fafb; padding: 8px 16px; }
+  .tsx-table .c { text-align: center; } .tsx-table .r { text-align: right; } .tsx-table .b { font-weight: 600; color: #374151; }
+  .tsx-table .w48 { width: 12rem; } .tsx-table .w32 { width: 8rem; } .tsx-table .w20 { width: 5rem; }
+  .tsx-table tbody tr:hover { background: #f9fafb; }
+  .tsx-cell { width: 100%; border: 1px solid #d1d5db; border-radius: 4px; padding: 4px 8px; font-size: .875rem; background: #fff; min-width: 0; }
+  .tsx-cell.pct { text-align: center; }
+  .tsx-del { border: 0; background: transparent; color: #ef4444; cursor: pointer; font-size: 1rem; }
+  .tsx-del:hover { color: #b91c1c; }
+  .tsx-total { font-weight: 700; font-size: 1.125rem; }
+  .tsx-total.ok { color: #16a34a; } .tsx-total.bad { color: #dc2626; }
+  .tsx-msgs { margin-top: 16px; }
+  .tsx-msgs p { color: #ef4444; font-size: .875rem; }
+  .tsx-nav { padding: 16px; }
+  .tsx-link { border: 0; background: none; padding: 0; color: #3b82f6; cursor: pointer; }
+  .tsx-link:hover { color: #1d4ed8; text-decoration: underline; }
+  .tsx-stat { border-radius: 8px; padding: 16px; text-align: center; }
+  .tsx-stat p { font-size: .875rem; color: #4b5563; }
+  .tsx-stat strong { display: block; font-size: 1.875rem; font-weight: 700; }
+  .tsx-stat.bl { background: #eff6ff; } .tsx-stat.bl strong { color: #2563eb; }
+  .tsx-stat.gr { background: #f0fdf4; } .tsx-stat.gr strong { color: #16a34a; }
+  .tsx-stat.ye { background: #fefce8; } .tsx-stat.ye strong { color: #ca8a04; }
+  .tsx-days { display: grid; gap: 16px; }
+  .tsx-day { background: #f9fafb; border-radius: 8px; padding: 16px; border-left: 4px solid #3b82f6; }
+  .tsx-day-h { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .tsx-day-h span:first-child { font-weight: 600; color: #1f2937; }
+  .tsx-badge { display: inline-flex; padding: 4px 12px; font-size: .75rem; font-weight: 500; border-radius: 9999px; }
+  .tsx-badge.ok { background: #d1fae5; color: #065f46; } .tsx-badge.warn { background: #fef3c7; color: #92400e; }
+  .tsx-entry { display: flex; align-items: flex-start; gap: 16px; font-size: .875rem; }
+  .tsx-entry + .tsx-entry { margin-top: 8px; }
+  .tsx-entry code { font-family: ui-monospace, Consolas, monospace; color: #2563eb; white-space: nowrap; }
+  .tsx-entry span { flex: 1; color: #374151; } .tsx-entry em { font-style: normal; color: #6b7280; white-space: nowrap; }
+  .tsx-none { text-align: center; padding: 32px 0; color: #6b7280; }
+  .tsx-modal { position: absolute; inset: 0; z-index: 20; background: rgba(0,0,0,.5); display: flex; align-items: center; justify-content: center; padding: 16px; }
+  .tsx-modal-box { background: #fff; border-radius: 8px; padding: 24px; max-width: 28rem; width: 100%; text-align: center; }
+  .tsx-check { color: #22c55e; font-size: 3rem; line-height: 1; margin-bottom: 16px; }
+  .tsx-modal-box h4 { font-size: 1.25rem; font-weight: 600; margin-bottom: 8px; }
+  .tsx-okmsg { color: #4b5563; margin-bottom: 16px; }
+  .tsx-okmsg .small { font-size: .875rem; color: #6b7280; margin-top: 8px; }
+  .tsx-toasts { position: fixed; right: 20px; bottom: 20px; z-index: 60; display: grid; gap: 8px; justify-items: end; }
+  .tsx-toast { padding: 12px 20px; border-radius: 8px; color: #fff; box-shadow: 0 4px 6px rgba(0,0,0,.1); animation: tsx-in .3s ease-out; }
+  .tsx-toast.success { background: #10b981; } .tsx-toast.error { background: #ef4444; } .tsx-toast.info { background: #3b82f6; }
+  @keyframes tsx-in { from { transform: translateX(30px); opacity: 0; } to { transform: none; opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .tsx-toast { animation: none; } }
+  @container tsx (max-width: 767px) {
+    .tsx-grid3, .tsx-grid4 { grid-template-columns: 1fr; }
+    .tsx-card { padding: 18px; }
+  }
+
+  /* ---------- 管理員後台（admin.html：rounded-2xl 卡片、indigo 導航） ---------- */
+  .tsx-adm { padding: 24px 16px; display: grid; gap: 24px; font-size: .9375rem; }
+  .tsx-acard { background: #fff; border-radius: 16px; padding: 24px; box-shadow: 0 1px 2px rgba(0,0,0,.05), 0 0 0 1px #e5e7eb; min-width: 0; }
+  .tsx .tsx-adm h3 { margin: 0; font-size: 1.125rem; font-weight: 600; color: #1f2937; }
+  .tsx-adm h4 { font-size: 1rem; font-weight: 600; color: #1f2937; }
+  .tsx-adm h5 { font-size: .875rem; font-weight: 600; color: #374151; margin-bottom: 6px !important; }
+  .tsx-ahead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 16px; }
+  .tsx-ahead > div { max-width: 48rem; }
+  .tsx-kicker { font-size: .875rem; font-weight: 500; color: #4f46e5; letter-spacing: .025em; }
+  .tsx-ah1 { font-size: 1.5rem; font-weight: 700; color: #111827; margin-top: 4px !important; }
+  .tsx-adesc { font-size: .875rem; line-height: 1.5rem; color: #6b7280; margin-top: 4px !important; }
+  .tsx-small { font-size: .8125rem; color: #6b7280; }
+  .tsx-b { font-weight: 600; color: #1f2937; }
+  .tsx-big { font-size: 1.125rem; font-weight: 700; color: #111827; margin-top: 4px !important; }
+  .tsx-alayout { display: grid; gap: 24px; align-items: start; }
+  .tsx-amain { display: grid; gap: 24px; min-width: 0; }
+  /* grid 子項預設 min-width: auto，會被寬表格撐開；歸零後表格才會在 .tsx-ascroll 裡橫向捲動 */
+  .tsx-adm > *, .tsx-alayout > *, .tsx-amain > *, .tsx-stack > * { min-width: 0; }
+  .tsx-aside { padding: 16px; }
+  .tsx-navt { padding: 0 12px 12px; font-size: .75rem; font-weight: 600; letter-spacing: .2em; color: #9ca3af; text-transform: uppercase; }
+  .tsx-anav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .tsx-anav button { text-align: left; border: 0; background: none; border-radius: 12px; padding: 10px 14px; font-size: .875rem; font-weight: 500; color: #4b5563; cursor: pointer; transition: background-color .15s; }
+  .tsx-anav button:hover { background: #f9fafb; }
+  .tsx-anav button[aria-current="page"] { background: #4f46e5; color: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.1); }
+  .tsx-stack { display: grid; gap: 24px; }
+  .tsx-between { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px 16px; }
+  .tsx-between > div:first-child { min-width: 0; flex: 1 1 16rem; }
+  .tsx-ac { align-items: center; }
+  .tsx-jend { justify-content: flex-end; }
+  .tsx-mt2 { margin-top: 8px !important; } .tsx-mt4 { margin-top: 16px !important; } .tsx-mt6 { margin-top: 24px !important; } .tsx-mb2 { margin-bottom: 8px; }
+  .tsx-m0 { margin-top: 0 !important; }
+  .tsx-ab { border: 0; border-radius: 12px; padding: 10px 16px; font-size: .875rem; font-weight: 500; color: #fff; cursor: pointer; white-space: nowrap; transition: background-color .15s; }
+  .tsx-ab.sm { padding: 7px 12px; border-radius: 10px; }
+  .tsx-ab.xs { padding: 4px 10px; border-radius: 8px; font-size: .8125rem; }
+  .tsx-ab:disabled { opacity: .45; cursor: not-allowed; }
+  .tsx-ab.indigo { background: #4f46e5; } .tsx-ab.indigo:not(:disabled):hover { background: #4338ca; }
+  .tsx-ab.slate { background: #334155; } .tsx-ab.slate:not(:disabled):hover { background: #1e293b; }
+  .tsx-ab.emerald { background: #059669; } .tsx-ab.emerald:not(:disabled):hover { background: #047857; }
+  .tsx-ab.amber { background: #d97706; } .tsx-ab.amber:not(:disabled):hover { background: #b45309; }
+  .tsx-ab.orange { background: #c2410c; } .tsx-ab.orange:not(:disabled):hover { background: #9a3412; }
+  .tsx-ab.fuchsia { background: #c026d3; } .tsx-ab.fuchsia:not(:disabled):hover { background: #a21caf; }
+  .tsx-ab.dark { background: #111827; } .tsx-ab.dark:not(:disabled):hover { background: #000; }
+  .tsx-ab.red { background: #dc2626; } .tsx-ab.red:not(:disabled):hover { background: #b91c1c; }
+  .tsx-ab.out { background: #fff; color: #374151; box-shadow: inset 0 0 0 1px #d1d5db; } .tsx-ab.out:not(:disabled):hover { background: #f9fafb; }
+  .tsx-ab.red-out { background: #fef2f2; color: #b91c1c; box-shadow: inset 0 0 0 1px #fecaca; } .tsx-ab.red-out:not(:disabled):hover { background: #fee2e2; }
+  .tsx-ain { width: 100%; border: 1px solid #d1d5db; border-radius: 12px; padding: 9px 12px; background: #fff; color: #1f2937; font-size: .875rem; min-width: 0; }
+  .tsx-ain:focus, .tsx-cell:focus { outline: none; border-color: #6366f1; box-shadow: 0 0 0 2px rgba(99,102,241,.2); }
+  .tsx-filebox { display: block; color: #4b5563; background: #f9fafb; }
+  .tsx-w7 { width: 7rem; }
+  .tsx-afrm { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin-top: 16px; }
+  .tsx-afrm > div { flex: 1 1 10rem; min-width: 0; }
+  .tsx-afrm > div.sm { flex: 0 1 6.5rem; }
+  .tsx-afrm > div.wide { flex: 3 1 14rem; }
+  .tsx-afrm > div.tsx-flex { flex: 0 1 auto; }
+  .tsx-inl { display: flex; gap: 8px; margin-top: 12px; }
+  .tsx-inl .tsx-ain { flex: 1 1 auto; }
+  .tsx-asum { margin-top: 16px !important; font-size: .875rem; color: #4b5563; }
+  .tsx-amsg { margin-top: 16px; border-radius: 12px; border: 1px solid #a7f3d0; background: #ecfdf5; color: #065f46; padding: 10px 14px; font-size: .875rem; }
+  .tsx-amsg.err { border-color: #fecaca; background: #fef2f2; color: #b91c1c; }
+  .tsx-aerr { margin-top: 12px; border-radius: 12px; border: 1px solid #fecaca; background: #fef2f2; color: #b91c1c; padding: 10px 14px; font-size: .8125rem; }
+  .tsx-note { border-radius: 12px; border: 1px solid #e0e7ff; background: #eef2ff; color: #3730a3; padding: 10px 14px; font-size: .8125rem; line-height: 1.4rem; }
+  .tsx-empty { border: 1px dashed #d1d5db; background: #f9fafb; border-radius: 12px; padding: 20px; text-align: center; font-size: .875rem; color: #6b7280; }
+  .tsx-empty.sm { padding: 10px; }
+  .tsx-pill { display: inline-flex; align-items: center; gap: 4px; border-radius: 9999px; padding: 2px 10px; font-size: .75rem; font-weight: 500; white-space: nowrap; }
+  .tsx-pill.em { background: #d1fae5; color: #047857; } .tsx-pill.am { background: #fef3c7; color: #b45309; } .tsx-pill.in { background: #e0e7ff; color: #4338ca; }
+  .tsx-pill.gy { background: #f3f4f6; color: #4b5563; } .tsx-pill.rd { background: #fee2e2; color: #b91c1c; }
+  .tsx-subcard { border: 1px solid #e5e7eb; border-radius: 16px; padding: 16px; margin-top: 16px; min-width: 0; background: #fff; }
+  .tsx-warnbox { border-color: #fde68a; background: #fffbeb; }
+  .tsx-infobox { border-radius: 12px; background: #f9fafb; padding: 12px 14px; min-width: 0; }
+  .tsx-two { display: grid; gap: 12px; margin-top: 16px; }
+  .tsx-three { display: grid; gap: 12px; }
+  .tsx-newemp { border-radius: 16px; border: 1px solid #d1fae5; background: rgba(236,253,245,.6); padding: 20px; }
+  .tsx-elist { display: grid; gap: 12px; margin-top: 12px; }
+  .tsx-emp { border: 1px solid #e5e7eb; border-radius: 12px; padding: 16px; display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; background: #fff; }
+  .tsx-emp.sel { border-color: #a5b4fc; background: rgba(238,242,255,.7); }
+  .tsx-emp-main { flex: 1 1 16rem; min-width: 0; text-align: left; background: none; border: 0; padding: 0; cursor: pointer; color: inherit; }
+  .tsx-emp-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 8px 12px; }
+  .tsx-emp-n { font-size: 1.125rem; font-weight: 600; color: #1f2937; }
+  .tsx-emp-m { font-size: .875rem; color: #6b7280; margin-top: 2px; }
+  .tsx-emp-grid { margin-top: 12px; display: grid; gap: 6px 12px; font-size: .875rem; color: #4b5563; }
+  .tsx-emp-grid b { font-weight: 500; color: #6b7280; }
+  .tsx-emp-act { display: flex; gap: 8px; }
+  .tsx-edhead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px; margin-top: 20px; padding-top: 16px; border-top: 1px solid #f3f4f6; }
+  .tsx-edname { font-size: 1.125rem; font-weight: 600; color: #111827; }
+  .tsx-edform { display: grid; gap: 14px; margin-top: 16px; }
+  .tsx-edform .tsx-two { margin-top: 0; }
+  .tsx-allp { display: flex; gap: 12px; align-items: flex-start; border: 1px solid #a7f3d0; background: #ecfdf5; color: #064e3b; border-radius: 12px; padding: 12px 16px; font-size: .875rem; cursor: pointer; }
+  .tsx-allp input { margin-top: 4px; accent-color: #059669; }
+  .tsx-allp b { display: block; font-weight: 600; } .tsx-allp small { display: block; color: #047857; font-size: .8125rem; }
+  .tsx-prog { height: 8px; background: #e5e7eb; border-radius: 9999px; overflow: hidden; margin-top: 6px; }
+  .tsx-prog > div { height: 100%; width: 0; background: #4f46e5; border-radius: 9999px; }
+  .tsx-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 16px 0 12px; font-size: .8125rem; color: #4b5563; }
+  .tsx-legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .tsx-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; flex: none; }
+  .tsx-dot.s0 { background: #22c55e; } .tsx-dot.s1 { background: #ef4444; } .tsx-dot.s2 { background: #9ca3af; } .tsx-dot.s3 { background: #facc15; }
+  .tsx-dot.l0 { background: #ef4444; } .tsx-dot.l1 { background: #f59e0b; } .tsx-dot.l2 { background: #8b5cf6; } .tsx-dot.l3 { background: #10b981; }
+  .tsx-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+  .tsx-cal-h { text-align: center; font-size: .75rem; font-weight: 600; color: #6b7280; padding: 4px 0; }
+  .tsx-cday { position: relative; min-height: 64px; border: 1px solid #e5e7eb; border-radius: 8px; background: #fff; padding: 4px 6px; text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .tsx-cday:hover { background: #f9fafb; }
+  .tsx-cday.we { background: #fef2f2; } .tsx-cday.we .n { color: #dc2626; }
+  .tsx-cday.sel { box-shadow: inset 0 0 0 2px #4f46e5; }
+  .tsx-cday.empty { border: 0; background: none; cursor: default; }
+  .tsx-cday .n { font-size: .875rem; font-weight: 600; color: #374151; }
+  .tsx-cday .hn { font-size: .625rem; color: #6b7280; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tsx-cday .tsx-dot { position: absolute; bottom: 6px; left: 50%; transform: translateX(-50%); }
+  .tsx-atbl { width: 100%; border-collapse: collapse; font-size: .875rem; }
+  .tsx-atbl.wide { min-width: 600px; }
+  .tsx-atbl th { background: #f9fafb; padding: 10px 12px; text-align: left; font-size: .75rem; font-weight: 600; color: #6b7280; letter-spacing: .025em; white-space: nowrap; border-bottom: 1px solid #e5e7eb; }
+  .tsx-atbl td { padding: 9px 12px; border-bottom: 1px solid #f3f4f6; vertical-align: middle; color: #374151; }
+  .tsx-atbl tbody tr:last-child td { border-bottom: 0; }
+  .tsx-atbl .c { text-align: center; } .tsx-atbl .r { text-align: right; }
+  .tsx-atbl tr.off td { color: #9ca3af; }
+  .tsx-atbl tr.tsx-click { cursor: pointer; } .tsx-atbl tr.tsx-click:hover td { background: #f9fafb; }
+  .tsx-atbl tr.tsx-click:focus-visible { outline-offset: -3px; }
+  .tsx-ascroll { overflow-x: auto; max-width: 100%; border: 1px solid #e5e7eb; border-radius: 12px; background: #fff; }
+  .tsx-code { font-family: ui-monospace, Consolas, monospace; font-weight: 600; color: #1f2937; white-space: nowrap; }
+  .tsx-pjt { min-width: 760px; }
+  .tsx-pjt th[rowspan] { vertical-align: bottom; }
+  .tsx-pjt td:nth-child(2) { min-width: 11rem; }
+  .tsx-pjt .pct { width: 4.75rem; }
+  .tsx-more { border: 1px solid #d1d5db; background: #fff; border-radius: 8px; width: 32px; height: 32px; cursor: pointer; font-weight: 700; color: #374151; }
+  .tsx-more[aria-expanded="true"] { background: #eef2ff; border-color: #a5b4fc; }
+  .tsx-morerow td { background: #f8fafc; }
+  .tsx-morebox { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
+  .tsx-hintbar { margin-top: 16px; padding: 12px 14px; border-radius: 12px; background: #f9fafb; align-items: center; }
+  .tsx-merge { margin-top: 16px; padding: 16px; border-radius: 12px; border: 1px solid #fde68a; background: #fffbeb; }
+  .tsx-chk { display: inline-flex; align-items: center; gap: 6px; font-size: .875rem; color: #374151; cursor: pointer; }
+  .tsx-chk input { accent-color: #4f46e5; }
+  .tsx-impstats { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .tsx-impstats span { border-radius: 10px; background: #f3f4f6; padding: 4px 10px; font-size: .8125rem; color: #4b5563; }
+  .tsx-impstats b { color: #111827; }
+  .tsx-pool { border: 1px solid #f5d0fe; background: #fdf4ff; border-radius: 16px; padding: 16px; }
+  .tsx-pool + .tsx-pool { margin-top: 16px; }
+  .tsx-poolday { margin-top: 14px; }
+  .tsx-poolday > .tsx-between { margin-bottom: 8px; }
+  .tsx-mlist { display: grid; gap: 10px; margin-top: 12px; }
+  .tsx-miss { border: 1px solid #fde68a; background: #fff; border-radius: 12px; padding: 12px 14px; }
+  .tsx-plist { display: grid; gap: 8px; margin-top: 12px; }
+  .tsx-perm { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; border: 1px solid #e5e7eb; border-radius: 12px; padding: 10px 14px; }
+  .tsx-perm.on { border-color: #c7d2fe; background: rgba(238,242,255,.5); }
+  .tsx-perm > label:first-child { flex: 1 1 14rem; }
+  .tsx-perm .pct { width: 4rem; }
+  .tsx-md { display: grid; gap: 16px; }
+  .tsx-glist, .tsx-olist { display: grid; gap: 8px; margin-top: 12px; }
+  .tsx-grp { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; border: 1px solid #e5e7eb; border-radius: 12px; padding: 8px 10px; }
+  .tsx-grp.sel { border-color: #a5b4fc; background: #eef2ff; }
+  .tsx-grp-main { flex: 1 1 8rem; text-align: left; border: 0; background: none; cursor: pointer; padding: 2px; min-width: 0; }
+  .tsx-grp-main b { display: block; font-size: .875rem; color: #1f2937; } .tsx-grp-main small { display: block; font-size: .75rem; color: #6b7280; }
+  .tsx-chips { display: grid; gap: 6px; }
+  .tsx-chip { display: flex; justify-content: space-between; align-items: center; gap: 8px; border: 1px solid #e5e7eb; border-radius: 10px; padding: 6px 8px 6px 12px; font-size: .875rem; background: #fff; }
+  .tsx-opt { border: 1px solid #e5e7eb; background: #fff; border-radius: 12px; padding: 10px; display: grid; gap: 8px; }
+  .tsx-opt .tsx-lbl { font-size: .75rem; color: #6b7280; }
+  .tsx-opt .tsx-ain { margin-top: 4px; }
+  .tsx-lcal { gap: 4px; }
+  .tsx-lday { min-height: 72px; border-radius: 8px; padding: 6px; font-size: .75rem; display: grid; align-content: start; gap: 2px; min-width: 0; }
+  .tsx-lday.automatic { background: #fef2f2; } .tsx-lday.manual { background: #fffbeb; } .tsx-lday.both { background: #f5f3ff; } .tsx-lday.none { background: #ecfdf5; }
+  .tsx-lday.today { box-shadow: inset 0 0 0 2px #3b82f6; }
+  .tsx-lday .tsx-between { align-items: center; flex-wrap: nowrap; }
+  .tsx-lday b { font-size: .875rem; color: #1f2937; } .tsx-lday b.we { color: #dc2626; }
+  .tsx-lday small { font-size: .6875rem; color: #4b5563; line-height: 1.25; overflow-wrap: anywhere; }
+  .tsx-hgrid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); }
+  .tsx-hmon { border: 1px solid #e5e7eb; border-radius: 12px; padding: 10px; }
+  .tsx-hmon .tsx-cal { gap: 2px; }
+  .tsx-hmon .tsx-cal-h { font-size: .625rem; padding: 0; }
+  .tsx-hday { border: 1px solid #e5e7eb; border-radius: 6px; background: #fff; padding: 2px; min-height: 30px; font-size: .75rem; color: #374151; cursor: pointer; display: flex; flex-direction: column; align-items: center; min-width: 0; overflow: hidden; }
+  .tsx-hday:hover { background: #f9fafb; }
+  .tsx-hday.we { color: #ef4444; }
+  .tsx-hday.hol { background: #fef2f2; border-color: #fecaca; color: #991b1b; font-weight: 600; }
+  .tsx-hday small { font-size: .5rem; font-weight: 400; line-height: 1.1; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tsx-amodal { position: fixed; z-index: 50; }
+  .tsx-dlg { text-align: left; max-width: 34rem; max-height: calc(100% - 32px); overflow-y: auto; border-radius: 16px; }
+  .tsx-dlg h4 { margin-bottom: 4px; }
+  .tsx-dlg-body { display: grid; gap: 12px; margin-top: 12px; font-size: .875rem; color: #374151; }
+  .tsx-dlg-body .tsx-lbl .tsx-ain { margin-top: 4px; }
+  .tsx-dlg-foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+  .tsx-memlist { display: grid; gap: 6px; max-height: 18rem; overflow-y: auto; }
+  .tsx-mem { display: flex; align-items: center; gap: 10px; border: 1px solid #e5e7eb; border-radius: 10px; padding: 8px 10px; }
+  .tsx-mem span:first-of-type { flex: 1; min-width: 0; }
+  .tsx-mem small { display: block; color: #6b7280; font-size: .75rem; }
+  @container tsx (min-width: 640px) {
+    .tsx-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .tsx-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .tsx-emp-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .tsx-emp-grid .full { grid-column: 1 / -1; }
+    .tsx-emp-act { flex-direction: column; }
+    .tsx-ah1 { font-size: 1.75rem; }
+  }
+  @container tsx (min-width: 900px) {
+    .tsx-md { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @container tsx (min-width: 960px) {
+    .tsx-alayout { grid-template-columns: 220px minmax(0, 1fr); }
+    .tsx-anav { grid-template-columns: 1fr; }
+  }
+  @container tsx (max-width: 560px) {
+    .tsx-acard { padding: 16px; }
+    .tsx-adm { padding: 16px 12px; }
+    .tsx-newemp, .tsx-subcard { padding: 12px; }
+    .tsx-cday { min-height: 48px; padding: 3px; }
+    .tsx-cday .hn { display: none; }
+    .tsx-lday { min-height: 44px; padding: 4px; }
+    .tsx-lday small { display: none; }
+  }
+</style>
+
+<script>
+  import { demoRoot, $, esc, fill, pad, rowKeys, scrollToTop } from './util';
+
+  const d = demoRoot<any>('timesheet');
+  if (d) {
+    const { el, t } = d;
+    const q = <E extends Element = HTMLElement>(k: string) => $<E>(el, `[data-q="${k}"]`);
+    const val = (k: string) => q<HTMLInputElement>(k).value;
+    const setv = (k: string, v: string | number) => { q<HTMLInputElement>(k).value = String(v); };
+    type Entry = { project: string; content: string; pct: string };
+    type Perm = { code: string; prio: number; fb: boolean };
+    type Staff = { id: string; name: string; dept: string; role: string; must: boolean; last: string; all: boolean; perms: Perm[] };
+    type Project = { code: string; name: string; active: boolean; type: string; limits: Record<string, string>; hasRule: boolean; ruleOn: boolean };
+    type Opt = { id: string; name: string };
+    type Role = Opt & { group: string | null };
+    const C = t.contents as string[];
+    const A = t.a;
+
+    // ---------- 共用的示範資料（員工填報與管理員後台看同一份） ----------
+    const TODAY = '2026-11-26';
+    const ymd = (y: number, m: number, dd: number) => `${y}-${pad(m)}-${pad(dd)}`;
+    const daysIn = (y: number, m: number) => new Date(y, m, 0).getDate();
+    const isWeekend = (s: string) => { const w = new Date(`${s}T00:00:00`).getDay(); return w === 0 || w === 6; };
+    const holidays = new Map<string, string>(A.holidays as [string, string][]);
+    const isOff = (s: string) => isWeekend(s) || holidays.has(s);
+    const monthLabel = (y: number, m: number) => fill(A.monthLabel, { y, m, mn: A.monthNames[m - 1] });
+
+    const depts: Opt[] = (A.depts as string[]).map((name, i) => ({ id: `d${i + 1}`, name }));
+    const groups: Opt[] = (A.groups as string[]).map((name, i) => ({ id: `g${i + 1}`, name }));
+    const roles: Role[] = (A.roles as string[]).map((name, i) => ({ id: `r${i + 1}`, name, group: ['g1', 'g2', 'g3', 'g1'][i] }));
+    let order = ['g1', 'g2', 'g3'];
+    let seq = 10;
+    const staff: Staff[] = (A.staff as any[]).map(([id, name, di, ri, must, last, all]) => ({ id, name, dept: `d${di + 1}`, role: `r${ri + 1}`, must, last, all, perms: [] }));
+    staff[0].perms = [{ code: 'PRJ-001', prio: 1, fb: true }, { code: 'PRJ-002', prio: 2, fb: false }, { code: 'ADM-001', prio: 3, fb: true }];
+    staff[2].perms = [{ code: 'ADM-001', prio: 1, fb: true }, { code: 'PRJ-001', prio: 2, fb: true }];
+    staff[4].perms = [{ code: 'PRJ-001', prio: 1, fb: true }, { code: 'PRJ-003', prio: 2, fb: true }];
+    const findStaff = (id: string) => staff.find((s) => s.id === id);
+    const deptName = (id: string) => depts.find((x) => x.id === id)?.name ?? A.unset;
+    const roleName = (id: string) => roles.find((x) => x.id === id)?.name ?? A.unset;
+
+    const projects: Project[] = (t.projects as string[][]).map(([code, name]) => ({ code, name, active: code !== 'PRJ-004', type: 'daily_cap', limits: {}, hasRule: false, ruleOn: true }));
+    const pj = (c: string) => projects.find((p) => p.code === c);
+    Object.assign(pj('PRJ-001')!, { hasRule: true, limits: { g1: '100', g2: '60' } });
+    Object.assign(pj('PRJ-002')!, { hasRule: true, type: 'shared_pool', limits: { g1: '250' } });
+    Object.assign(pj('ADM-001')!, { hasRule: true, limits: { g1: '50', g2: '50', g3: '100' } });
+
+    // 2026 年 11 月 1–26 日的固定填報紀錄；每位員工缺幾天，未填名單才有東西可看。
+    const E = (project: string, ci: number, pct: number): Entry => ({ project, content: C[ci], pct: String(pct) });
+    const T = {
+      a: [E('PRJ-001', 0, 60), E('ADM-001', 3, 40)], b: [E('PRJ-001', 1, 70), E('PRJ-002', 2, 30)], c: [E('PRJ-002', 4, 50), E('PRJ-003', 5, 50)],
+      d: [E('PRJ-001', 1, 80), E('ADM-001', 3, 20)], e: [E('PRJ-001', 1, 60), E('ADM-001', 3, 40)], f: [E('ADM-001', 3, 50), E('PRJ-001', 0, 50)],
+      g: [E('ADM-001', 5, 100)], h: [E('ADM-001', 5, 70), E('PRJ-003', 2, 30)], i: [E('PRJ-001', 1, 60), E('PRJ-003', 2, 40)], pool: [E('PRJ-002', 4, 100)],
+    };
+    const plan: [string, Entry[][], number[]][] = [
+      ['E001', [T.a, T.b, T.c, T.d], [12, 13]], ['E002', [T.e, T.c], [18, 19]], ['E003', [T.f, T.b], []],
+      ['E004', [T.g, T.h], [24, 25, 26]], ['E005', [T.b, T.d, T.c], [10]], ['E006', [T.c, T.i], [25, 26]],
+    ];
+    const saved: Record<string, Record<string, Entry[]>> = {};
+    plan.forEach(([sid, tpl, miss]) => {
+      saved[sid] = {};
+      for (let dd = 1; dd <= 26; dd++) {
+        const day = ymd(2026, 11, dd);
+        if (isOff(day) || miss.includes(dd)) continue;
+        const src = [17, 18].includes(dd) && ['E001', 'E003', 'E005'].includes(sid) ? T.pool : tpl[dd % tpl.length];
+        saved[sid][day] = src.map((x) => ({ ...x }));
+      }
+    });
+
+    // ---------- 員工填報 ----------
+    let emp = '';
+    let rows: Entry[] = [];
+    let excelPicked = false;
+
+    const toast = (msg: string, type = 'info') => {
+      const x = document.createElement('div');
+      x.className = `tsx-toast ${type}`;
+      x.textContent = msg;
+      q('toasts').append(x);
+      setTimeout(() => x.remove(), 3000);
+    };
+    const enable = (on: boolean) => ['loadExisting', 'copyLast', 'addRow'].forEach((k) => (q<HTMLButtonElement>(k).disabled = !on));
+
+    // 下拉選單只列啟用中的專案（管理員後台停用的專案會消失），已選的保留。
+    const projectOptions = (sel: string) => `<option value="">${esc(t.pickProject)}</option>` + projects.filter((p) => p.active || p.code === sel).map((p) => `<option value="${esc(p.code)}"${p.code === sel ? ' selected' : ''}>${esc(p.code)} - ${esc(p.name)}</option>`).join('');
+    const render = () => {
+      q('rows').innerHTML = rows.map((r, i) => `<tr><td><select class="tsx-cell" data-i="${i}" data-k="project">${projectOptions(r.project)}</select></td><td><input class="tsx-cell" data-i="${i}" data-k="content" value="${esc(r.content)}" placeholder="${esc(t.contentPh)}" /></td><td><input type="number" min="1" max="100" class="tsx-cell pct" data-i="${i}" data-k="pct" value="${esc(r.pct)}" placeholder="%" /></td><td style="text-align:center"><button class="tsx-del" type="button" data-del="${i}" aria-label="${esc(t.del)}">✕</button></td></tr>`).join('');
+      validate();
+    };
+
+    // 檢核規則與訊息照原專案 validation.js
+    const validate = () => {
+      const total = rows.reduce((s, r) => s + (Number(r.pct) || 0), 0);
+      const tot = q('total');
+      tot.textContent = String(total);
+      tot.className = `tsx-total ${total === 100 ? 'ok' : 'bad'}`;
+      const msgs: string[] = [];
+      if (!rows.length) msgs.push(t.v.noRows);
+      rows.forEach((r, i) => {
+        const errs: string[] = [];
+        if (!r.project) errs.push(t.v.project);
+        if (!r.content.trim()) errs.push(t.v.contentEmpty);
+        else if (r.content.trim().length < 2) errs.push(t.v.contentShort);
+        // 原專案用 parseInt 取整數，所以小數（例如 50.5）也視為無效
+        if (!/^\d+$/.test(String(r.pct).trim())) errs.push(t.v.pctNaN);
+        else if (Number(r.pct) < 1 || Number(r.pct) > 100) errs.push(t.v.pctRange);
+        errs.forEach((e) => msgs.push(fill(t.v.row, { i: i + 1, e })));
+      });
+      if (rows.length && total !== 100) msgs.push(fill(total > 100 ? t.v.totalOver : t.v.totalNot, { t: total }));
+      const box = q('msgs');
+      box.hidden = !msgs.length;
+      box.innerHTML = msgs.map((m) => `<p>• ${esc(m)}</p>`).join('');
+      q<HTMLButtonElement>('submit').disabled = !emp || msgs.length > 0;
+    };
+
+    q('rows').addEventListener('input', (e) => {
+      const x = e.target as HTMLInputElement;
+      if (x.dataset.i === undefined) return;
+      (rows[Number(x.dataset.i)] as any)[x.dataset.k!] = x.value;
+      validate();
+    });
+    q('rows').addEventListener('change', (e) => { const x = e.target as HTMLSelectElement; if (x.dataset.k === 'project') { rows[Number(x.dataset.i)].project = x.value; validate(); } });
+    q('rows').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-del]'); if (b) { rows.splice(Number(b.dataset.del), 1); render(); } });
+
+    q('lookup').addEventListener('click', () => {
+      const id = q<HTMLInputElement>('empId').value.trim().toUpperCase();
+      const err = q('empErr');
+      const found = findStaff(id);
+      if (!found) { emp = ''; err.textContent = t.toast.notFound; err.hidden = false; q('empName').textContent = '-'; q('empDept').textContent = '-'; enable(false); q<HTMLButtonElement>('importExcel').disabled = true; validate(); return; }
+      err.hidden = true;
+      emp = id;
+      q('empName').textContent = found.name;
+      q('empDept').textContent = deptName(found.dept);
+      enable(true);
+      q('excelFile').setAttribute('aria-disabled', 'false');
+      if (excelPicked) q<HTMLButtonElement>('importExcel').disabled = false;
+      if (!rows.length) { rows = [{ project: '', content: '', pct: '' }]; render(); } else validate();
+    });
+    q('addRow').addEventListener('click', () => { rows.push({ project: '', content: '', pct: '' }); render(); });
+    q('clearAll').addEventListener('click', () => { rows = []; render(); });
+
+    const dateVal = () => q<HTMLInputElement>('date').value;
+    q('loadExisting').addEventListener('click', () => {
+      if (!dateVal()) { toast(t.toast.pickDate, 'error'); return; }
+      const got = saved[emp]?.[dateVal()];
+      if (got) { rows = got.map((r) => ({ ...r })); render(); toast(t.toast.loaded, 'success'); }
+      else toast(t.toast.none, 'info');
+    });
+    q('copyLast').addEventListener('click', () => {
+      const dates = Object.keys(saved[emp] ?? {}).filter((x) => x < (dateVal() || '9999')).sort();
+      if (!dates.length) { toast(t.toast.noPrev, 'info'); return; }
+      rows = saved[emp][dates[dates.length - 1]].map((r) => ({ ...r }));
+      render();
+      toast(t.toast.copied, 'success');
+    });
+
+    const showModal = (html: string) => {
+      q('okMsg').innerHTML = html;
+      q('modal').hidden = false;
+      q('modal').querySelector('.tsx-modal-box')!.scrollIntoView({ block: 'nearest' });
+      q<HTMLButtonElement>('closeModal').focus({ preventScroll: true });
+    };
+    q('closeModal').addEventListener('click', () => { q('modal').hidden = true; });
+    q('submit').addEventListener('click', () => {
+      if (!emp) { toast(t.toast.needEmp, 'error'); return; }
+      if (!dateVal()) { toast(t.toast.pickDate, 'error'); return; }
+      (saved[emp] ||= {})[dateVal()] = rows.map((r) => ({ ...r }));
+      const total = rows.reduce((s, r) => s + Number(r.pct), 0);
+      showModal(`<p>${esc(t.saved)}</p><p class="small">${fill(t.okDetail, { d: esc(dateVal()), n: rows.length, p: total })}</p>`);
+    });
+
+    q('demoExcel').addEventListener('click', () => { excelPicked = true; q('excelFile').textContent = 'timesheet_demo.xlsx'; if (emp) q<HTMLButtonElement>('importExcel').disabled = false; });
+    q('importExcel').addEventListener('click', () => {
+      if (!emp) { toast(t.toast.needEmp, 'error'); return; }
+      if (!excelPicked) { toast(t.toast.pickExcel, 'error'); return; }
+      if (!dateVal()) { toast(t.toast.pickDate, 'error'); return; }
+      (saved[emp] ||= {})[dateVal()] = [{ project: 'PRJ-002', content: C[0], pct: '50' }, { project: 'PRJ-003', content: C[2], pct: '30' }, { project: 'ADM-001', content: C[3], pct: '20' }];
+      rows = saved[emp][dateVal()].map((r) => ({ ...r }));
+      render();
+      excelPicked = false;
+      q('excelFile').textContent = t.noFile;
+      q<HTMLButtonElement>('importExcel').disabled = true;
+      showModal(`<p>${esc(t.excelOk)}</p>`);
+    });
+
+    // ---------- 本月紀錄 ----------
+    const go = (monthly: boolean) => {
+      q('pageEntry').hidden = monthly;
+      q('pageMonthly').hidden = !monthly;
+      if (monthly && emp) q<HTMLInputElement>('mEmp').value = emp;
+      // 換頁後回到展示開頭：詳細頁的展示視窗只捲視窗內，不帶動整頁；沒有捲動視窗時照舊捲到展示頂端。
+      // 傳內容區的第一個子元素：往外找捲動容器時從它的上一層開始，才會找到 .demo-body 本身。
+      scrollToTop($(el, '.demo-body > *'), false, el);
+    };
+    q('toMonthly').addEventListener('click', () => go(true));
+    q('back').addEventListener('click', () => go(false));
+    const workingDays = (y: number, m: number) => { let n = 0; const last = new Date(y, m, 0).getDate(); for (let i = 1; i <= last; i++) { const w = new Date(y, m - 1, i).getDay(); if (w && w !== 6) n++; } return n; };
+    const fmtDate = (s: string) => { const dt = new Date(`${s}T00:00:00`); return fill(t.dateFmt, { y: dt.getFullYear(), m: pad(dt.getMonth() + 1), d: pad(dt.getDate()), w: t.weekdays[dt.getDay()] }); };
+    q('mQuery').addEventListener('click', () => {
+      const id = q<HTMLInputElement>('mEmp').value.trim().toUpperCase();
+      const err = q('mErr');
+      if (!id) { err.textContent = t.needEmpId; err.hidden = false; return; }
+      if (!findStaff(id)) { err.textContent = t.toast.notFound; err.hidden = false; q('mSummary').hidden = true; q('mRecords').hidden = true; return; }
+      err.hidden = true;
+      const y = Number(q<HTMLSelectElement>('mYear').value);
+      const m = Number(q<HTMLSelectElement>('mMonth').value);
+      const prefix = `${y}-${pad(m)}-`;
+      const days = Object.entries(saved[id] ?? {}).filter(([k]) => k.startsWith(prefix)).sort(([a], [b]) => a.localeCompare(b));
+      const wd = workingDays(y, m);
+      q('mFilled').textContent = String(days.length);
+      q('mWorking').textContent = String(wd);
+      q('mRate').textContent = `${wd ? Math.round((days.length / wd) * 100) : 0}%`;
+      q('mList').innerHTML = days.map(([day, es]) => { const tot = es.reduce((s, e) => s + Number(e.pct), 0); return `<div class="tsx-day"><div class="tsx-day-h"><span>${esc(fmtDate(day))}</span><span class="tsx-badge ${tot === 100 ? 'ok' : 'warn'}">${tot}%</span></div>${es.map((e) => `<div class="tsx-entry"><code>${esc(e.project)}</code><span>${esc(e.content)}</span><em>${esc(e.pct)}%</em></div>`).join('')}</div>`; }).join('');
+      q('mNone').hidden = days.length > 0;
+      q('mSummary').hidden = false;
+      q('mRecords').hidden = false;
+    });
+
+    // ---------- 管理員後台 ----------
+    const msg = (k: string, text: string, kind = '') => { const n = q(k); n.textContent = text; n.className = `tsx-amsg ${kind}`; n.hidden = false; };
+    const hideMsg = (...ks: string[]) => ks.forEach((k) => (q(k).hidden = true));
+    const opts = (list: Opt[], sel: string) => list.map((o) => `<option value="${esc(o.id)}"${o.id === sel ? ' selected' : ''}>${esc(o.name)}</option>`).join('');
+    const fillSelect = (k: string, list: Opt[], sel?: string) => { const s = q<HTMLSelectElement>(k); const cur = sel ?? s.value; s.innerHTML = opts(list, list.some((o) => o.id === cur) ? cur : list[0]?.id ?? ''); };
+    const num = (k: string, lo: number, hi: number, dflt: number) => { const n = parseInt(val(k), 10); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : dflt; };
+    const calCells = (y: number, m: number, cell: (day: string, dd: number) => string, blank: string) => {
+      const start = new Date(y, m - 1, 1).getDay();
+      const n = daysIn(y, m);
+      let h = (t.weekdays as string[]).map((w) => `<div class="tsx-cal-h">${esc(w)}</div>`).join('') + blank.repeat(start);
+      for (let dd = 1; dd <= n; dd++) h += cell(ymd(y, m, dd), dd);
+      const tail = (start + n) % 7;
+      return tail ? h + blank.repeat(7 - tail) : h;
+    };
+
+    // 操作紀錄：預設幾筆，後台裡的操作會往上加。
+    const audits = (A.auditSeed as string[][]).map(([time, type, actor, subject, detail]) => ({ time, type, actor, subject, detail }));
+    const logAudit = (type: string, subject = '', detail = '') => {
+      const now = new Date();
+      audits.unshift({ time: `${TODAY} ${pad(now.getHours())}:${pad(now.getMinutes())}`, type, actor: 'admin-demo', subject: subject || '-', detail: detail || '-' });
+    };
+
+    // 對話框（原專案用頁面內的面板與 confirm；這裡統一成一個覆蓋層）
+    const dlg = q('aModal');
+    let dlgOpener: HTMLElement | null = null;
+    type Btn = { label: string; cls: string; run?: () => boolean | void };
+    const closeDlg = () => {
+      if (dlg.hidden) return;
+      dlg.hidden = true;
+      dlg.innerHTML = '';
+      if (dlgOpener?.isConnected) dlgOpener.focus({ preventScroll: true });
+    };
+    const openDlg = (title: string, body: string, btns: Btn[], kicker = '') => {
+      dlgOpener = document.activeElement as HTMLElement | null;
+      dlg.innerHTML = `<div class="tsx-modal-box tsx-dlg" role="dialog" aria-modal="true" aria-label="${esc(title)}">${kicker ? `<p class="tsx-kicker">${esc(kicker)}</p>` : ''}<h4>${esc(title)}</h4><div class="tsx-dlg-body">${body}</div><p class="tsx-aerr" data-dlgerr hidden></p><div class="tsx-dlg-foot"></div></div>`;
+      const foot = dlg.querySelector('.tsx-dlg-foot')!;
+      btns.forEach((b) => {
+        const x = document.createElement('button');
+        x.type = 'button';
+        x.className = `tsx-ab sm ${b.cls}`;
+        x.textContent = b.label;
+        x.addEventListener('click', () => { if (b.run?.() === false) return; closeDlg(); });
+        foot.append(x);
+      });
+      dlg.hidden = false;
+      (dlg.querySelector<HTMLElement>('.tsx-dlg-body input:not([disabled])') ?? foot.querySelector<HTMLElement>('button'))?.focus({ preventScroll: true });
+    };
+    const dlgErr = (m: string) => { const p = dlg.querySelector<HTMLElement>('[data-dlgerr]')!; p.textContent = m; p.hidden = false; return false; };
+    const dlgVal = (k: string) => dlg.querySelector<HTMLInputElement>(`[data-dlg="${k}"]`)!.value.trim();
+    dlg.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); closeDlg(); } });
+    dlg.addEventListener('click', (e) => { if (e.target === dlg) closeDlg(); });
+
+    // 導航
+    let sec = 'employees';
+    let selEmp = '';
+    const showSec = (k: string) => {
+      if (k !== 'employees') selEmp = '';
+      sec = k;
+      el.querySelectorAll<HTMLElement>('[data-nav]').forEach((b) => b.setAttribute('aria-current', b.dataset.nav === k ? 'page' : 'false'));
+      el.querySelectorAll<HTMLElement>('[data-sec]').forEach((s) => (s.hidden = s.dataset.sec !== k));
+      if (k === 'employees') { q('secDir').hidden = !!selEmp; q('secDetail').hidden = !selEmp; }
+      renderSec(k);
+    };
+    el.querySelectorAll<HTMLElement>('[data-nav]').forEach((b) => b.addEventListener('click', () => showSec(b.dataset.nav!)));
+    q('aLogout').addEventListener('click', () => toast(A.logoutToast, 'info'));
+    // 區塊開頭已經捲出展示視窗（或畫面）上緣時才捲回來。
+    const scrollTo = (n: HTMLElement) => scrollToTop(n, true);
+
+    // ----- 員工管理：名單 -----
+    let dirFilter = '';
+    const status = (s: Staff) => (s.must ? A.mustChange : A.canLogin) as string[];
+    const renderDir = () => {
+      fillSelect('newEmpDept', depts);
+      fillSelect('newEmpRole', roles);
+      const f = dirFilter.toLowerCase();
+      const list = staff.filter((s) => !f || [s.id, s.name, deptName(s.dept), roleName(s.role)].some((v) => v.toLowerCase().includes(f)));
+      q('dirSummary').textContent = fill(A.count, { n: list.length });
+      q('dirList').innerHTML = list.length ? list.map((s) => {
+        const [label, desc] = status(s);
+        return `<div class="tsx-emp"><button type="button" class="tsx-emp-main" data-emp="${esc(s.id)}"><div class="tsx-emp-top"><div><div class="tsx-emp-n">${esc(s.name)}</div><div class="tsx-emp-m">${esc(s.id)} · ${esc(deptName(s.dept))} · ${esc(roleName(s.role))}</div></div><span class="tsx-pill ${s.must ? 'am' : 'em'}">${esc(label)}</span></div><div class="tsx-emp-grid"><div><b>${esc(A.account)}</b>${esc(s.id)}</div><div><b>${esc(A.roleL)}</b>${esc(roleName(s.role))}</div><div><b>${esc(A.lastLogin)}</b>${esc(s.last || A.noLogin)}</div><div class="full"><b>${esc(A.statusDesc)}</b>${esc(desc)}</div></div></button><div class="tsx-emp-act"><button type="button" class="tsx-ab out sm" data-emp="${esc(s.id)}">${esc(A.view)}</button><button type="button" class="tsx-ab red-out sm" data-delemp="${esc(s.id)}">${esc(A.remove)}</button></div></div>`;
+      }).join('') : `<div class="tsx-empty">${esc(A.noMatch)}</div>`;
+    };
+    q('dirForm').addEventListener('submit', (e) => { e.preventDefault(); dirFilter = val('dirQuery').trim(); renderDir(); });
+    q('dirRefresh').addEventListener('click', () => { setv('dirQuery', ''); dirFilter = ''; hideMsg('dirMsg'); renderDir(); });
+    q('dirList').addEventListener('click', (e) => {
+      const tg = e.target as HTMLElement;
+      const v = tg.closest<HTMLElement>('[data-emp]');
+      if (v) { openEmp(v.dataset.emp!); return; }
+      const del = tg.closest<HTMLElement>('[data-delemp]');
+      const s = del && findStaff(del.dataset.delemp!);
+      if (!s) return;
+      openDlg(A.removeTitle, `<p>${esc(fill(A.confirmRemove, { name: s.name, id: s.id }))}</p>`, [
+        { label: A.cancel, cls: 'out' },
+        { label: A.remove, cls: 'red', run: () => { staff.splice(staff.indexOf(s), 1); logAudit('employee_deleted', s.id); renderDir(); msg('dirMsg', fill(A.removed, { name: s.name })); } },
+      ]);
+    });
+    const nextSample = () => {
+      let n = staff.length + 1;
+      while (findStaff(`E${pad(n, 3)}`)) n++;
+      setv('newEmpId', `E${pad(n, 3)}`);
+      setv('newEmpName', fill(A.sampleName, { l: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'[(n - 1) % 26] }));
+    };
+    q('newEmpForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const sid = val('newEmpId').trim().toUpperCase();
+      const name = val('newEmpName').trim();
+      if (!sid || !name) { msg('newEmpMsg', A.needIdName, 'err'); return; }
+      if (findStaff(sid)) { msg('newEmpMsg', fill(A.dupId, { id: sid }), 'err'); return; }
+      staff.push({ id: sid, name, dept: val('newEmpDept'), role: val('newEmpRole'), must: true, last: '', all: false, perms: [] });
+      saved[sid] ||= {};
+      logAudit('employee_created', sid);
+      logAudit('employee_temporary_password_issued', sid);
+      msg('newEmpMsg', fill(A.created, { id: sid, name }));
+      nextSample();
+      renderDir();
+    });
+
+    // ----- 員工管理：單一員工（資料、月曆、代填、授權專案） -----
+    let supY = 2026, supM = 11, supDay = '';
+    let supRows: Entry[] = [];
+    const openEmp = (sid: string) => {
+      selEmp = sid; supDay = ''; supY = 2026; supM = 11;
+      hideMsg('edMsg', 'supMsg');
+      q('secDir').hidden = true;
+      q('secDetail').hidden = false;
+      renderDetail();
+      scrollTo(q('secDetail'));
+    };
+    const closeEmp = () => {
+      selEmp = '';
+      q('secDetail').hidden = true;
+      q('secDir').hidden = false;
+      renderDir();
+      scrollTo(q('secDir'));
+    };
+    q('detailBack').addEventListener('click', closeEmp);
+    const renderDetail = () => {
+      const s = findStaff(selEmp);
+      if (!s) { closeEmp(); return; }
+      const [label, desc] = status(s);
+      q('edName').textContent = s.name;
+      q('edMeta').textContent = `${s.id} · ${deptName(s.dept)} · ${roleName(s.role)}`;
+      const b = q('edBadge');
+      b.textContent = label;
+      b.className = `tsx-pill ${s.must ? 'am' : 'em'}`;
+      q('edLast').textContent = s.last || A.noLogin;
+      q('edStatus').textContent = desc;
+      setv('edId', s.id);
+      setv('edNameIn', s.name);
+      fillSelect('edDept', depts, s.dept);
+      fillSelect('edRole', roles, s.role);
+      q<HTMLInputElement>('edAll').checked = s.all;
+      q('supLabel').textContent = fill(A.empLabel, { name: s.name, id: s.id });
+      renderSupCal();
+      renderSupEditor();
+      renderPerms();
+    };
+    q('edForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const s = findStaff(selEmp)!;
+      const sid = val('edId').trim().toUpperCase();
+      const name = val('edNameIn').trim();
+      if (!sid || !name) { msg('edMsg', A.needIdName, 'err'); return; }
+      if (sid !== s.id && findStaff(sid)) { msg('edMsg', fill(A.dupId, { id: sid }), 'err'); return; }
+      if (sid !== s.id) {
+        saved[sid] = saved[s.id] ?? {};
+        delete saved[s.id];
+        if (emp === s.id) { emp = sid; setv('empId', sid); }
+      }
+      Object.assign(s, { id: sid, name, dept: val('edDept'), role: val('edRole'), all: q<HTMLInputElement>('edAll').checked });
+      selEmp = sid;
+      logAudit('employee_updated', sid);
+      renderDetail();
+      msg('edMsg', A.savedEmp);
+    });
+
+    const ST: Record<string, number> = { filled: 0, missing: 1, holiday: 2, pending: 3 };
+    const dayStatus = (sid: string, day: string) => (isOff(day) ? 'holiday' : saved[sid]?.[day] ? 'filled' : day <= TODAY ? 'missing' : 'pending');
+    const renderSupCal = () => {
+      const s = findStaff(selEmp)!;
+      setv('supYear', supY);
+      setv('supMonth', supM);
+      q('supMonthLabel').textContent = monthLabel(supY, supM);
+      [[1, 15], [16, daysIn(supY, supM)]].forEach(([from, to], i) => {
+        let w = 0, f = 0;
+        for (let dd = from; dd <= to; dd++) { const day = ymd(supY, supM, dd); if (isOff(day)) continue; w++; if (saved[s.id]?.[day]) f++; }
+        q(`supH${i + 1}`).textContent = `${f} / ${w}`;
+        q(`supH${i + 1}Bar`).style.width = `${w ? (f / w) * 100 : 0}%`;
+      });
+      q('supCal').innerHTML = calCells(supY, supM, (day, dd) => {
+        const st = ST[dayStatus(s.id, day)];
+        const hn = holidays.get(day);
+        return `<button type="button" class="tsx-cday${isWeekend(day) ? ' we' : ''}${day === supDay ? ' sel' : ''}" data-day="${day}" aria-label="${day} ${esc(A.legend[st])}" aria-pressed="${day === supDay}"><span class="n">${dd}</span>${hn ? `<span class="hn">${esc(hn)}</span>` : ''}<i class="tsx-dot s${st}"></i></button>`;
+      }, '<div class="tsx-cday empty"></div>');
+    };
+    const shiftSup = (delta: number) => { const dt = new Date(supY, supM - 1 + delta, 1); supY = dt.getFullYear(); supM = dt.getMonth() + 1; renderSupCal(); };
+    q('supPrev').addEventListener('click', () => shiftSup(-1));
+    q('supNext').addEventListener('click', () => shiftSup(1));
+    q('supRefresh').addEventListener('click', () => { supY = num('supYear', 2000, 2100, supY); supM = num('supMonth', 1, 12, supM); renderSupCal(); });
+    q('supCal').addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLElement>('[data-day]');
+      if (!b) return;
+      supDay = b.dataset.day!;
+      supRows = (saved[selEmp]?.[supDay] ?? []).map((r) => ({ ...r }));
+      hideMsg('supMsg');
+      renderSupCal();
+      renderSupEditor();
+    });
+    const scopeOf = (r: Role) => r.group ?? `role:${r.id}`;
+    const renderSupEditor = () => {
+      q('supEmpty').hidden = !!supDay;
+      q('supEditor').hidden = !supDay;
+      if (!supDay) return;
+      q('supDate').textContent = supDay;
+      q('supRows').innerHTML = supRows.length ? supRows.map((r, i) => `<tr><td><select class="tsx-cell" data-si="${i}" data-k="project" aria-label="${esc(A.supCols[0])}">${projectOptions(r.project)}</select></td><td>${esc(r.content || '-')}</td><td><input type="number" min="1" max="100" class="tsx-cell pct" data-si="${i}" data-k="pct" value="${esc(r.pct)}" aria-label="${esc(A.supCols[2])}" /></td><td class="r"><button class="tsx-del" type="button" data-sdel="${i}" aria-label="${esc(t.del)}">✕</button></td></tr>`).join('') : `<tr><td colspan="4"><div class="tsx-empty sm">${esc(t.v.noRows)}</div></td></tr>`;
+      supValidate();
+    };
+    // 管理員代填：檢查專案、百分比、總和，以及「單人上限」規則（依員工職稱所屬的百分比欄位）。
+    const supValidate = () => {
+      const s = findStaff(selEmp)!;
+      const role = roles.find((r) => r.id === s.role);
+      const total = supRows.reduce((n, r) => n + (Number(r.pct) || 0), 0);
+      q('supSum').textContent = fill(A.edSummary, { n: supRows.length });
+      q('supTotal').textContent = fill(A.edTotal, { t: total });
+      const errs: string[] = [];
+      supRows.forEach((r, i) => {
+        const add = (e: string) => errs.push(fill(t.v.row, { i: i + 1, e }));
+        if (!r.project) add(t.v.project);
+        if (!/^\d+$/.test(String(r.pct).trim())) add(t.v.pctNaN);
+        else if (Number(r.pct) < 1 || Number(r.pct) > 100) add(t.v.pctRange);
+        const p = pj(r.project);
+        const lim = role && p && p.hasRule && p.ruleOn && p.type === 'daily_cap' ? p.limits[scopeOf(role)] : '';
+        if (lim !== undefined && lim !== '' && Number(r.pct) > Number(lim)) add(fill(A.capErr, { c: p!.code, l: lim }));
+      });
+      if (supRows.length && total !== 100) errs.push(fill(A.supErrTotal, { t: total }));
+      const box = q('supErr');
+      box.hidden = !errs.length;
+      box.innerHTML = errs.map((m) => `<p>• ${esc(m)}</p>`).join('');
+      q<HTMLButtonElement>('supSave').disabled = errs.length > 0;
+    };
+    q('supRows').addEventListener('input', (e) => { const x = e.target as HTMLInputElement; if (x.dataset.si === undefined) return; (supRows[Number(x.dataset.si)] as any)[x.dataset.k!] = x.value; supValidate(); });
+    q('supRows').addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-sdel]'); if (b) { supRows.splice(Number(b.dataset.sdel), 1); renderSupEditor(); } });
+    q('supAdd').addEventListener('click', () => { supRows.push({ project: '', content: '', pct: '' }); renderSupEditor(); });
+    q('supCopy').addEventListener('click', () => {
+      const prev = Object.keys(saved[selEmp] ?? {}).filter((x) => x < supDay).sort().pop();
+      if (!prev) { msg('supMsg', A.supNoPrev, 'err'); return; }
+      supRows = saved[selEmp][prev].map((r) => ({ ...r }));
+      renderSupEditor();
+      msg('supMsg', fill(A.supCopied, { d: prev }));
+    });
+    q('supSave').addEventListener('click', () => {
+      const bucket = (saved[selEmp] ||= {});
+      if (supRows.length) bucket[supDay] = supRows.map((r) => ({ ...r }));
+      else delete bucket[supDay];
+      logAudit('timesheet_support_submitted', selEmp, fill(A.metaDate, { d: supDay }));
+      renderSupCal();
+      msg('supMsg', fill(A.supSaved, { d: supDay }));
+    });
+
+    const renderPerms = () => {
+      const s = findStaff(selEmp)!;
+      q('permSum').textContent = s.perms.length ? fill(A.permSome, { n: s.perms.length }) : A.permNone;
+      q('permList').innerHTML = projects.filter((p) => p.active || s.perms.some((x) => x.code === p.code)).map((p) => {
+        const pm = s.perms.find((x) => x.code === p.code);
+        return `<div class="tsx-perm${pm ? ' on' : ''}"><label class="tsx-chk"><input type="checkbox" data-pc="${esc(p.code)}"${pm ? ' checked' : ''} /><span><span class="tsx-code">${esc(p.code)}</span> ${esc(p.name)}</span></label><label class="tsx-chk">${esc(A.priority)} <input type="number" min="1" class="tsx-cell pct" data-pp="${esc(p.code)}" value="${pm ? pm.prio : ''}"${pm ? '' : ' disabled'} /></label><label class="tsx-chk"><input type="checkbox" data-pf="${esc(p.code)}"${pm?.fb ? ' checked' : ''}${pm ? '' : ' disabled'} />${esc(A.fallback)}</label></div>`;
+      }).join('');
+    };
+    q('permList').addEventListener('change', (e) => {
+      const s = findStaff(selEmp)!;
+      const x = e.target as HTMLInputElement;
+      if (x.dataset.pc) {
+        if (x.checked) s.perms.push({ code: x.dataset.pc, prio: Math.max(0, ...s.perms.map((p) => p.prio)) + 1, fb: true });
+        else s.perms = s.perms.filter((p) => p.code !== x.dataset.pc);
+        renderPerms();
+      } else if (x.dataset.pp) {
+        const p = s.perms.find((y) => y.code === x.dataset.pp);
+        if (p) p.prio = Math.max(1, parseInt(x.value, 10) || 1);
+      } else if (x.dataset.pf) {
+        const p = s.perms.find((y) => y.code === x.dataset.pf);
+        if (p) p.fb = x.checked;
+      }
+    });
+    q('permAll').addEventListener('click', () => { const s = findStaff(selEmp)!; s.perms = projects.filter((p) => p.active).map((p, i) => s.perms.find((x) => x.code === p.code) ?? { code: p.code, prio: i + 1, fb: true }); renderPerms(); });
+    q('permClear').addEventListener('click', () => { findStaff(selEmp)!.perms = []; renderPerms(); });
+
+    // ----- 職稱 / 部門與百分比欄位群組 -----
+    let selScope = 'g1';
+    const scopes = () => {
+      const live = new Set<string>([...groups.map((g) => g.id), ...roles.map(scopeOf)]);
+      order = order.filter((s) => live.has(s));
+      live.forEach((s) => { if (!order.includes(s)) order.push(s); });
+      return order;
+    };
+    const scopeLabel = (s: string) => groups.find((g) => g.id === s)?.name ?? roles.find((r) => `role:${r.id}` === s)?.name ?? '-';
+    const usedCount = (kind: string, oid: string) => staff.filter((s) => (kind === 'role' ? s.role : s.dept) === oid).length;
+    const optRows = (kind: string) => {
+      const list = kind === 'role' ? roles : depts;
+      return list.length ? list.map((o) => {
+        const n = usedCount(kind, o.id);
+        return `<div class="tsx-opt"><label class="tsx-lbl">${esc(kind === 'role' ? A.roleName : A.deptName)}<input class="tsx-ain" data-oname="${o.id}" value="${esc(o.name)}" /></label><div class="tsx-flex tsx-ac"><span class="tsx-pill gy">${esc(fill(A.used, { n }))}</span><button type="button" class="tsx-ab out xs" data-osave="${o.id}" data-kind="${kind}">${esc(A.saveBtn)}</button><button type="button" class="tsx-ab red-out xs" data-odel="${o.id}" data-kind="${kind}"${n ? ' disabled' : ''} title="${esc(n ? fill(A.usedTip, { n }) : A.removeOpt)}">${esc(A.remove)}</button></div></div>`;
+      }).join('') : `<span class="tsx-small">${esc(A.noOpts)}</span>`;
+    };
+    const renderMaster = () => {
+      const cols = scopes();
+      if (!cols.includes(selScope)) selScope = cols[0] ?? '';
+      q('grpList').innerHTML = cols.map((s, i) => {
+        const rs = roles.filter((r) => scopeOf(r) === s);
+        const canDel = groups.some((g) => g.id === s) && !rs.length;
+        return `<div class="tsx-grp${s === selScope ? ' sel' : ''}"><button type="button" class="tsx-grp-main" data-scope="${s}" aria-pressed="${s === selScope}"><b>${esc(scopeLabel(s))}</b><small>${esc(rs.length ? rs.map((r) => r.name).join(A.sep) : A.grpEmpty)}</small></button><div class="tsx-flex"><button type="button" class="tsx-ab out xs" data-mv="${s}" data-dir="-1"${i === 0 ? ' disabled' : ''}>${esc(A.up)}</button><button type="button" class="tsx-ab out xs" data-mv="${s}" data-dir="1"${i === cols.length - 1 ? ' disabled' : ''}>${esc(A.down)}</button><button type="button" class="tsx-ab red-out xs" data-gdel="${s}"${canDel ? '' : ' disabled'} title="${esc(canDel ? A.grpDelOk : A.grpDelTip)}">${esc(A.remove)}</button></div></div>`;
+      }).join('');
+      const members = roles.filter((r) => scopeOf(r) === selScope);
+      const avail = roles.filter((r) => scopeOf(r) !== selScope);
+      const chip = (r: Role, act: string) => `<div class="tsx-chip"><span>${esc(r.name)}</span>${act === 'leave' && !r.group ? '' : `<button type="button" class="tsx-ab out xs" data-${act}="${r.id}">${esc(act === 'join' ? A.join : A.leave)}</button>`}</div>`;
+      q('grpEditor').innerHTML = selScope ? `<p class="tsx-small">${esc(A.curGroup)}</p><h4>${esc(scopeLabel(selScope))}</h4><p class="tsx-adesc">${esc(A.grpEdDesc)}</p><div class="tsx-two"><section><h5>${esc(A.inGroup)}</h5><div class="tsx-chips">${members.length ? members.map((r) => chip(r, 'leave')).join('') : `<div class="tsx-empty sm">${esc(A.noneIn)}</div>`}</div></section><section><h5>${esc(A.canJoin)}</h5><div class="tsx-chips">${avail.length ? avail.map((r) => chip(r, 'join')).join('') : `<div class="tsx-empty sm">${esc(A.noneJoin)}</div>`}</div></section></div>` : '';
+      q('roleList').innerHTML = optRows('role');
+      q('deptList').innerHTML = optRows('dept');
+    };
+    q('secMaster').addEventListener('click', (e) => {
+      const tg = (e.target as HTMLElement).closest<HTMLElement>('button');
+      if (!tg || tg.disabled) return;
+      const ds = tg.dataset;
+      if (ds.scope) { selScope = ds.scope; }
+      else if (ds.mv) { const i = order.indexOf(ds.mv); const j = i + Number(ds.dir); [order[i], order[j]] = [order[j], order[i]]; }
+      else if (ds.gdel) { groups.splice(groups.findIndex((g) => g.id === ds.gdel), 1); msg('mdMsg', A.grpRemoved); }
+      else if (ds.join) { roles.find((r) => r.id === ds.join)!.group = selScope; msg('mdMsg', A.mdJoined); }
+      else if (ds.leave) { roles.find((r) => r.id === ds.leave)!.group = null; msg('mdMsg', A.mdLeft); }
+      else if (ds.osave) {
+        const list: Opt[] = ds.kind === 'role' ? roles : depts;
+        const name = q('secMaster').querySelector<HTMLInputElement>(`[data-oname="${ds.osave}"]`)!.value.trim();
+        if (!name) { msg('mdMsg', A.needName, 'err'); return; }
+        if (list.some((o) => o.name === name && o.id !== ds.osave)) { msg('mdMsg', A.dupOpt, 'err'); return; }
+        list.find((o) => o.id === ds.osave)!.name = name;
+        msg('mdMsg', A.mdSaved);
+      } else if (ds.odel) {
+        const list: Opt[] = ds.kind === 'role' ? roles : depts;
+        list.splice(list.findIndex((o) => o.id === ds.odel), 1);
+        msg('mdMsg', A.mdRemoved);
+      } else return;
+      renderMaster();
+    });
+    q('grpForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = val('grpName').trim();
+      if (!name) { msg('mdMsg', A.needName, 'err'); return; }
+      if (groups.some((g) => g.name === name)) { msg('mdMsg', A.dupOpt, 'err'); return; }
+      const g = { id: `g${++seq}`, name };
+      groups.push(g);
+      order.push(g.id);
+      selScope = g.id;
+      setv('grpName', '');
+      msg('mdMsg', A.grpAdded);
+      renderMaster();
+    });
+    ['roleForm', 'deptForm'].forEach((k) => q(k).addEventListener('submit', (e) => {
+      e.preventDefault();
+      const role = k === 'roleForm';
+      const input = role ? 'roleName' : 'deptName';
+      const name = val(input).trim();
+      const list: Opt[] = role ? roles : depts;
+      if (!name) { msg('mdMsg', A.needName, 'err'); return; }
+      if (list.some((o) => o.name === name)) { msg('mdMsg', A.dupOpt, 'err'); return; }
+      if (role) roles.push({ id: `r${++seq}`, name, group: null });
+      else depts.push({ id: `d${++seq}`, name });
+      setv(input, '');
+      msg('mdMsg', A.mdAdded);
+      renderMaster();
+    }));
+
+    // ----- 專案管理 -----
+    let moreOpen = '';
+    const usedProject = (c: string) => Object.values(saved).some((days) => Object.values(days).some((es) => es.some((x) => x.project === c)));
+    const ruleSummary = () => { q('pjSummary').textContent = fill(A.pjSummary, { n: projects.length, r: projects.filter((p) => p.hasRule).length }); };
+    const morePanel = (p: Project, total: number) => `<tr class="tsx-morerow"><td colspan="${total}"><div class="tsx-morebox"><div><div class="tsx-flex tsx-ac"><span class="tsx-code">${esc(p.code)}</span><span class="tsx-pill ${p.active ? 'em' : 'gy'}">${esc(p.active ? A.pjActive : A.pjInactive)}</span><span class="tsx-pill ${p.hasRule && p.ruleOn ? 'in' : 'gy'}">${esc(p.hasRule ? (p.ruleOn ? A.ruleOn : A.ruleOff) : A.noRule)}</span></div><p class="tsx-small tsx-mt2">${esc(A.moreDesc)}</p></div><div class="tsx-flex tsx-ac"><button type="button" class="tsx-ab indigo xs" data-pmem="${esc(p.code)}">${esc(A.members)}</button><button type="button" class="tsx-ab out xs" data-pact="${esc(p.code)}">${esc(p.active ? A.deactivate : A.activate)}</button><button type="button" class="tsx-ab out xs" data-prule="${esc(p.code)}"${p.hasRule ? '' : ' disabled'}>${esc(p.hasRule && p.ruleOn ? A.ruleDeact : A.ruleAct)}</button><button type="button" class="tsx-ab red-out xs" data-prdel="${esc(p.code)}"${p.hasRule ? '' : ' disabled'}>${esc(A.ruleDel)}</button><button type="button" class="tsx-ab red xs" data-pdel="${esc(p.code)}"${usedProject(p.code) ? ' disabled' : ''}>${esc(A.pjDel)}</button></div></div></td></tr>`;
+    const renderProjects = () => {
+      const cols = scopes();
+      const total = 4 + cols.length;
+      ruleSummary();
+      const head = `<thead><tr><th rowspan="2">${esc(A.thCode)}</th><th rowspan="2">${esc(A.thName)}</th><th rowspan="2">${esc(A.thType)}</th>${cols.length ? `<th colspan="${cols.length}" class="c">${esc(A.thPct)}</th>` : ''}<th rowspan="2" class="c">${esc(A.thMore)}</th></tr><tr>${cols.map((s) => `<th class="c">${esc(scopeLabel(s))}</th>`).join('')}</tr></thead>`;
+      const body = projects.map((p) => `<tr class="${p.active ? '' : 'off'}"><td class="tsx-code">${esc(p.code)}</td><td><input class="tsx-cell" data-pn="${esc(p.code)}" value="${esc(p.name)}" placeholder="${esc(A.namePh)}" aria-label="${esc(A.thName)}" /></td><td><select class="tsx-cell" data-pt="${esc(p.code)}" aria-label="${esc(A.thType)}">${['daily_cap', 'shared_pool'].map((k) => `<option value="${k}"${p.type === k ? ' selected' : ''}>${esc(A.ruleTypes[k])}</option>`).join('')}</select></td>${cols.map((s) => `<td class="c"><input type="number" min="0" max="${p.type === 'shared_pool' ? 1000 : 100}" class="tsx-cell pct" data-pl="${esc(p.code)}" data-ps="${s}" value="${esc(p.limits[s] ?? '')}" placeholder="-" aria-label="${esc(`${p.code} ${scopeLabel(s)}`)}" /></td>`).join('')}<td class="c"><button type="button" class="tsx-more" data-more="${esc(p.code)}" aria-expanded="${moreOpen === p.code}" title="${esc(A.moreTip)}" aria-label="${esc(`${A.moreTip} ${p.code}`)}">⋮</button></td></tr>${moreOpen === p.code ? morePanel(p, total) : ''}`).join('');
+      q('pjTable').innerHTML = `${head}<tbody>${body}</tbody>`;
+      renderMerge();
+    };
+    q('pjTable').addEventListener('input', (e) => { const x = e.target as HTMLInputElement; if (x.dataset.pn) pj(x.dataset.pn)!.name = x.value; });
+    q('pjTable').addEventListener('change', (e) => {
+      const x = e.target as HTMLInputElement;
+      const p = pj(x.dataset.pt || x.dataset.pl || '');
+      if (!p) return;
+      if (x.dataset.pt) { p.type = x.value; renderProjects(); }
+      else if (x.dataset.pl) {
+        p.limits[x.dataset.ps!] = x.value.trim();
+        p.hasRule = Object.values(p.limits).some((v) => v !== '');
+        ruleSummary();
+      }
+      logAudit('project_rule_updated', '', fill(A.metaProject, { c: p.code }));
+      msg('pjMsg', fill(A.pjRuleSaved, { c: p.code }));
+    });
+    q('pjTable').addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button');
+      if (!b || b.disabled) return;
+      const ds = b.dataset;
+      const p = pj(ds.more || ds.pact || ds.prule || ds.prdel || ds.pdel || ds.pmem || '');
+      if (!p) return;
+      if (ds.more) moreOpen = moreOpen === p.code ? '' : p.code;
+      else if (ds.pact) { p.active = !p.active; logAudit(p.active ? 'project_activated' : 'project_deactivated', '', fill(A.metaProject, { c: p.code })); msg('pjMsg', fill(A.pjToggled, { c: p.code, s: p.active ? A.pjActive : A.pjInactive })); }
+      else if (ds.prule) { p.ruleOn = !p.ruleOn; logAudit('project_rule_updated', '', fill(A.metaProject, { c: p.code })); msg('pjMsg', fill(A.pjRuleSaved, { c: p.code })); }
+      else if (ds.prdel) { p.hasRule = false; p.limits = {}; p.ruleOn = true; logAudit('project_rule_deleted', '', fill(A.metaProject, { c: p.code })); msg('pjMsg', fill(A.pjRuleSaved, { c: p.code })); }
+      else if (ds.pdel) {
+        openDlg(A.pjDel, `<p>${esc(fill(A.pjDelConfirm, { c: p.code }))}</p>`, [
+          { label: A.cancel, cls: 'out' },
+          { label: A.pjDel, cls: 'red', run: () => { projects.splice(projects.indexOf(p), 1); staff.forEach((s) => (s.perms = s.perms.filter((x) => x.code !== p.code))); moreOpen = ''; logAudit('project_deleted', '', fill(A.metaProject, { c: p.code })); renderProjects(); msg('pjMsg', fill(A.pjDeleted, { c: p.code })); } },
+        ]);
+        return;
+      } else if (ds.pmem) { openMembers(p); return; }
+      renderProjects();
+    });
+    const openMembers = (p: Project) => {
+      const has = (s: Staff) => s.all || s.perms.some((x) => x.code === p.code);
+      const body = `<p class="tsx-adesc">${esc(A.memDesc)}</p><p class="tsx-small">${esc(fill(A.memSummary, { n: staff.filter(has).length }))}</p><div class="tsx-memlist">${staff.map((s) => `<label class="tsx-chk tsx-mem"><input type="checkbox" data-mem="${esc(s.id)}"${has(s) ? ' checked' : ''}${s.all ? ' disabled' : ''} /><span>${esc(s.name)}<small>${esc(s.id)} · ${esc(deptName(s.dept))} · ${esc(roleName(s.role))}</small></span>${s.all ? `<span class="tsx-pill in">${esc(A.allAccess)}</span>` : ''}</label>`).join('')}</div>`;
+      openDlg(fill(A.memTitle, { c: p.code }), body, [
+        { label: A.cancel, cls: 'out' },
+        { label: A.saveBtn, cls: 'indigo', run: () => {
+          dlg.querySelectorAll<HTMLInputElement>('[data-mem]:not([disabled])').forEach((x) => {
+            const s = findStaff(x.dataset.mem!)!;
+            const on = s.perms.some((y) => y.code === p.code);
+            if (x.checked && !on) s.perms.push({ code: p.code, prio: Math.max(0, ...s.perms.map((y) => y.prio)) + 1, fb: true });
+            if (!x.checked && on) s.perms = s.perms.filter((y) => y.code !== p.code);
+          });
+          logAudit('project_permissions_assigned', '', fill(A.metaProject, { c: p.code }));
+          msg('pjMsg', fill(A.memSaved, { c: p.code }));
+        } },
+      ]);
+    };
+    q('pjNewBtn').addEventListener('click', () => {
+      let n = 1;
+      while (pj(`PRJ-${pad(n, 3)}`)) n++;
+      openDlg(A.newPjTitle, `<label class="tsx-lbl">${esc(A.fCode)}<input class="tsx-ain" data-dlg="code" value="PRJ-${pad(n, 3)}" placeholder="${esc(A.codePh)}" /></label><label class="tsx-lbl">${esc(A.fPjName)}<input class="tsx-ain" data-dlg="name" value="${esc(A.sampleProject)}" placeholder="${esc(A.namePh)}" /></label>`, [
+        { label: A.cancel, cls: 'out' },
+        { label: A.confirmNew, cls: 'indigo', run: () => {
+          const code = dlgVal('code').toUpperCase();
+          const name = dlgVal('name');
+          if (!code || !name) return dlgErr(A.pjNeed);
+          if (pj(code)) return dlgErr(fill(A.pjDup, { c: code }));
+          projects.push({ code, name, active: true, type: 'daily_cap', limits: {}, hasRule: false, ruleOn: true });
+          logAudit('project_created', '', fill(A.metaProject, { c: code }));
+          renderProjects();
+          msg('pjMsg', fill(A.pjAdded, { c: code }));
+        } },
+      ]);
+    });
+    const renderMerge = () => {
+      const act = projects.filter((p) => p.active);
+      const tgt = q<HTMLSelectElement>('mergeTarget');
+      const cur = act.some((p) => p.code === tgt.value) ? tgt.value : act[0]?.code ?? '';
+      tgt.innerHTML = act.map((p) => `<option value="${esc(p.code)}"${p.code === cur ? ' selected' : ''}>${esc(p.code)} - ${esc(p.name)}</option>`).join('');
+      q('mergeSrc').innerHTML = act.filter((p) => p.code !== cur).map((p) => `<label class="tsx-chk"><input type="checkbox" data-msrc="${esc(p.code)}" />${esc(p.code)}</label>`).join('');
+    };
+    q('pjMergeBtn').addEventListener('click', () => { const m = q('pjMerge'); m.hidden = !m.hidden; renderMerge(); });
+    q('mergeCancel').addEventListener('click', () => { q('pjMerge').hidden = true; });
+    q('mergeTarget').addEventListener('change', renderMerge);
+    q('mergeOk').addEventListener('click', () => {
+      const dst = val('mergeTarget');
+      const srcs = [...q('mergeSrc').querySelectorAll<HTMLInputElement>('[data-msrc]:checked')].map((x) => x.dataset.msrc!);
+      if (!srcs.length) { msg('pjMsg', A.mergeNeed, 'err'); return; }
+      Object.values(saved).forEach((days) => Object.values(days).forEach((es) => es.forEach((x) => { if (srcs.includes(x.project)) x.project = dst; })));
+      staff.forEach((s) => {
+        const had = s.perms.some((x) => srcs.includes(x.code));
+        s.perms = s.perms.filter((x) => !srcs.includes(x.code));
+        if (had && !s.perms.some((x) => x.code === dst)) s.perms.push({ code: dst, prio: Math.max(0, ...s.perms.map((y) => y.prio)) + 1, fb: true });
+      });
+      srcs.forEach((c) => { pj(c)!.active = false; });
+      logAudit('project_merged', '', fill(A.metaMerge, { src: srcs.join(', '), dst }));
+      q('pjMerge').hidden = true;
+      renderProjects();
+      msg('pjMsg', fill(A.merged, { src: srcs.join(', '), dst }));
+    });
+    // Excel 批次匯入規則：固定的示範檔內容，預覽時依目前資料判斷新增或更新。
+    type ImpRow = { code: string; name: string; type: string; scope: string; limit: number; from: string; to: string };
+    let impRows: (ImpRow & { pa: string; ra: string })[] = [];
+    const IMPORT: ImpRow[] = [
+      { code: 'PRJ-001', name: '', type: 'daily_cap', scope: 'g1', limit: 90, from: '2026-12-01', to: '' },
+      { code: 'PRJ-003', name: '', type: 'daily_cap', scope: 'g2', limit: 50, from: '2026-12-01', to: '2026-12-31' },
+      { code: 'PRJ-005', name: A.sampleProject, type: 'shared_pool', scope: 'g1', limit: 200, from: '2026-12-01', to: '' },
+    ];
+    q('impTpl').addEventListener('click', () => msg('impMsg', A.templateMsg));
+    q('impPreview').addEventListener('click', () => {
+      hideMsg('impMsg');
+      impRows = IMPORT.map((r) => { const p = pj(r.code); return { ...r, name: p?.name ?? r.name, pa: p ? 'none' : 'create', ra: p?.hasRule ? 'update' : 'create' }; });
+      const cnt = (k: 'pa' | 'ra', v: string) => impRows.filter((r) => r[k] === v).length;
+      const stats = [impRows.length, cnt('pa', 'create'), cnt('pa', 'update'), cnt('ra', 'create'), cnt('ra', 'update')];
+      q('impBox').innerHTML = `<div class="tsx-impstats">${(A.impStats as string[]).map((l, i) => `<span>${esc(l)}${document.documentElement.lang.startsWith('en') ? ': ' : '：'}<b>${stats[i]}</b></span>`).join('')}</div><div class="tsx-ascroll"><table class="tsx-atbl wide"><thead><tr>${(A.impCols as string[]).map((c) => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${impRows.map((r, i) => `<tr><td>${i + 2}</td><td>${esc(A.acts[r.pa])}</td><td>${esc(A.acts[r.ra])}</td><td class="tsx-code">${esc(r.code)}</td><td>${esc(r.name || '-')}</td><td>${esc(A.yes)}</td><td>${esc(A.ruleTypes[r.type])}</td><td>${esc(scopeLabel(r.scope))}</td><td>${r.limit}%</td><td>${esc(r.from)} ~ ${esc(r.to || '-')}</td></tr>`).join('')}</tbody></table></div>`;
+      q<HTMLButtonElement>('impApply').disabled = false;
+    });
+    q('impApply').addEventListener('click', () => {
+      impRows.forEach((r) => {
+        let p = pj(r.code);
+        if (!p) { p = { code: r.code, name: r.name, active: true, type: r.type, limits: {}, hasRule: false, ruleOn: true }; projects.push(p); }
+        p.type = r.type;
+        p.limits[r.scope] = String(r.limit);
+        p.hasRule = true;
+        p.ruleOn = true;
+      });
+      logAudit('project_rule_import_applied', '', fill(A.metaProject, { c: impRows.map((r) => r.code).join(', ') }));
+      msg('impMsg', fill(A.applied, { n: impRows.length }));
+      impRows = [];
+      q<HTMLButtonElement>('impApply').disabled = true;
+      q('impBox').innerHTML = `<div class="tsx-empty">${esc(A.noPreview)}</div>`;
+      renderProjects();
+    });
+
+    // ----- 平均池試算 -----
+    // 簡化的示意算法：同一天、同一個百分比欄位的人合計超過共用額度時，額度平均分給參與者，
+    // 超出的部分依員工自己的補齊順序建議改填其他專案。真正的加權與確認流程在原專案後端。
+    const r2 = (n: number) => Math.round(n * 100) / 100;
+    const runPool = () => {
+      const y = num('spYear', 2000, 2100, 2026);
+      const m = num('spMonth', 1, 12, 11);
+      const out: string[] = [];
+      projects.filter((p) => p.active && p.hasRule && p.ruleOn && p.type === 'shared_pool').forEach((p) => Object.entries(p.limits).forEach(([scope, lim]) => {
+        if (lim === '') return;
+        const limit = Number(lim);
+        const days: string[] = [];
+        for (let dd = 1; dd <= daysIn(y, m); dd++) {
+          const day = ymd(y, m, dd);
+          const parts = staff.filter((s) => { const r = roles.find((x) => x.id === s.role); return r && scopeOf(r) === scope; })
+            .map((s) => ({ s, cur: (saved[s.id]?.[day] ?? []).filter((x) => x.project === p.code).reduce((n, x) => n + Number(x.pct), 0) }))
+            .filter((x) => x.cur > 0);
+          if (parts.length < 2 || parts.reduce((n, x) => n + x.cur, 0) <= limit) continue;
+          const share = Math.min(100, r2(limit / parts.length));
+          days.push(`<div class="tsx-poolday"><div class="tsx-between"><b class="tsx-code">${day}</b><span class="tsx-small">${esc(fill(A.spDay, { n: parts.length, s: share }))}</span></div><div class="tsx-ascroll"><table class="tsx-atbl wide"><thead><tr>${(A.spCols as string[]).map((c) => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${parts.map(({ s, cur }) => {
+            const keep = Math.min(cur, share);
+            const rest = r2(cur - keep);
+            const fb = [...s.perms].sort((x, z) => x.prio - z.prio).find((x) => x.fb && x.code !== p.code && pj(x.code)?.active);
+            const cell = !rest ? '-' : fb ? `<span class="tsx-code">${esc(fb.code)}</span> - ${esc(pj(fb.code)!.name)} <b>${rest}%</b><div class="tsx-small">${esc(fill(A.spSource, { n: fb.prio }))}</div>` : `<span class="tsx-small">${esc(A.spNoFill)}</span>`;
+            return `<tr><td>${esc(s.id)}</td><td>${esc(s.name)}</td><td>${cur}%</td><td>${keep}%</td><td>${rest}%</td><td>${cell}</td></tr>`;
+          }).join('')}</tbody></table></div></div>`);
+        }
+        if (days.length) out.push(`<div class="tsx-pool"><h4>${esc(p.code)} - ${esc(p.name)}</h4><p class="tsx-adesc">${esc(fill(A.spHead, { g: scopeLabel(scope), l: limit, d: days.length }))}</p><p class="tsx-small tsx-mt2">${esc(A.spNote)}</p>${days.join('')}</div>`);
+      }));
+      q('spResult').innerHTML = out.length ? out.join('') : `<div class="tsx-empty">${esc(A.spEmpty)}</div>`;
+    };
+    q('spForm').addEventListener('submit', (e) => { e.preventDefault(); runPool(); logAudit('shared_pool_settlement_previewed', '', `${val('spYear')}/${val('spMonth')}`); });
+
+    // ----- 工時匯出、管理版月份、未填名單 -----
+    const exPeriod = () => ({ y: num('exYear', 2000, 2100, 2026), m: num('exMonth', 1, 12, 11) });
+    q('exForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const scope = ((e as SubmitEvent).submitter as HTMLElement | null)?.dataset.scope || 'full_month';
+      const { y, m } = exPeriod();
+      const end = scope === 'first_half' ? 15 : daysIn(y, m);
+      const lines: string[][] = [];
+      const who = new Set<string>();
+      let work = 0;
+      for (let dd = 1; dd <= end; dd++) {
+        const day = ymd(y, m, dd);
+        if (!isOff(day)) work++;
+        staff.forEach((s) => (saved[s.id]?.[day] ?? []).forEach((x) => { who.add(s.id); lines.push([day, x.project, s.name, s.id, x.content || '-', `${x.pct}%`, val('exBu').trim() || '-']); }));
+      }
+      msg('exMsg', fill(A.exDone, { s: A.scope[scope], e: who.size, r: lines.length, w: work }));
+      const show = lines.slice(0, 8);
+      q('exPreview').innerHTML = lines.length ? `<div class="tsx-ascroll tsx-mt4"><table class="tsx-atbl wide"><thead><tr>${(A.exCols as string[]).map((c) => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${show.map((r) => `<tr>${r.map((c, i) => `<td${i === 1 ? ' class="tsx-code"' : ''}>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>${lines.length > show.length ? `<p class="tsx-small tsx-mt2">${esc(fill(A.exMore, { n: lines.length - show.length }))}</p>` : ''}` : '';
+    });
+    const snapshot = (again: boolean) => {
+      const { y, m } = exPeriod();
+      const prefix = `${y}-${pad(m)}-`;
+      const n = staff.reduce((sum, s) => sum + Object.entries(saved[s.id] ?? {}).filter(([k]) => k.startsWith(prefix)).reduce((c, [, es]) => c + es.length, 0), 0);
+      msg('snapMsg', fill(A.snapDone, { y, m, r: again ? A.snapAgain : '', n }));
+    };
+    q('snapInit').addEventListener('click', () => snapshot(false));
+    q('snapReset').addEventListener('click', () => snapshot(true));
+    const runMissing = (scope: string) => {
+      const { y, m } = exPeriod();
+      const start = ymd(y, m, 1);
+      let cutoff = ymd(y, m, scope === 'first_half' ? 15 : daysIn(y, m));
+      const asOf = val('missDate');
+      if (asOf && asOf < cutoff) cutoff = asOf;
+      const list = staff.map((s) => {
+        const miss: string[] = [];
+        let filled = 0;
+        for (let dd = 1; dd <= daysIn(y, m); dd++) {
+          const day = ymd(y, m, dd);
+          if (day > cutoff) break;
+          if (isOff(day)) continue;
+          if (saved[s.id]?.[day]) filled++; else miss.push(day);
+        }
+        return { s, miss, filled };
+      }).filter((x) => x.miss.length);
+      msg('missMsg', fill(A.missMsg, { a: start, b: cutoff < start ? start : cutoff, s: A.scope[scope], n: staff.length, m: list.length }));
+      q('missList').innerHTML = list.length ? list.map(({ s, miss, filled }) => `<div class="tsx-miss"><div class="tsx-between"><div><b>${esc(s.name)}</b> <span class="tsx-small">(${esc(s.id)})</span><div class="tsx-small">${esc(deptName(s.dept))}</div></div><span class="tsx-pill am">${esc(fill(A.missDays, { m: miss.length, f: filled }))}</span></div><div class="tsx-flex tsx-mt2">${miss.map((x) => `<span class="tsx-pill rd">${x}</span>`).join('')}</div></div>`).join('') : `<div class="tsx-empty">${esc(fill(A.missNone, { d: cutoff }))}</div>`;
+    };
+    q('missForm').addEventListener('submit', (e) => { e.preventDefault(); runMissing(((e as SubmitEvent).submitter as HTMLElement | null)?.dataset.scope || 'full_month'); });
+
+    // ----- 工時鎖定（示範的今天是 2026-11-26，所以系統自動鎖到 10 月底） -----
+    const AUTO_LOCK = '2026-10-31';
+    let manualLock = '2026-11-15';
+    let lkY = 2026, lkM = 11;
+    const LK: Record<string, number> = { automatic: 0, manual: 1, both: 2, none: 3 };
+    const renderLock = () => {
+      q('lkEff').textContent = manualLock > AUTO_LOCK ? manualLock : AUTO_LOCK;
+      q('lkAuto').textContent = AUTO_LOCK;
+      q('lkManual').textContent = manualLock || A.notSet;
+      setv('lkDate', manualLock);
+      setv('lkYear', lkY);
+      setv('lkMonth', lkM);
+      q('lkLabel').textContent = monthLabel(lkY, lkM);
+      let locked = 0;
+      q('lkCal').innerHTML = calCells(lkY, lkM, (day, dd) => {
+        const au = day <= AUTO_LOCK;
+        const ma = !!manualLock && day <= manualLock;
+        const src = au && ma ? 'both' : au ? 'automatic' : ma ? 'manual' : 'none';
+        if (src !== 'none') locked++;
+        return `<div class="tsx-lday ${src}${day === TODAY ? ' today' : ''}" title="${day} ${esc(A.lkSrc[src])}"><div class="tsx-between"><b class="${isWeekend(day) ? 'we' : ''}">${dd}</b><i class="tsx-dot l${LK[src]}"></i></div><small>${esc(A.lkSrc[src])}</small><small>${esc(src === 'none' ? A.lkOpen : A.lkLocked)}</small></div>`;
+      }, '<div></div>');
+      q('lkSum').textContent = fill(A.lkSum, { l: locked, o: daysIn(lkY, lkM) - locked });
+    };
+    q('lkForm').addEventListener('submit', (e) => { e.preventDefault(); manualLock = val('lkDate'); logAudit('timesheet_lock_updated', '', manualLock ? fill(A.metaLock, { d: manualLock }) : A.metaLockClear); renderLock(); msg('lkMsg', A.lkSaved); });
+    q('lkClear').addEventListener('click', () => { manualLock = ''; logAudit('timesheet_lock_updated', '', A.metaLockClear); renderLock(); msg('lkMsg', A.lkSaved); });
+    const shiftLock = (delta: number) => { const dt = new Date(lkY, lkM - 1 + delta, 1); lkY = dt.getFullYear(); lkM = dt.getMonth() + 1; renderLock(); };
+    q('lkPrev').addEventListener('click', () => shiftLock(-1));
+    q('lkNext').addEventListener('click', () => shiftLock(1));
+    q('lkRefresh').addEventListener('click', () => { lkY = num('lkYear', 2000, 2100, lkY); lkM = num('lkMonth', 1, 12, lkM); renderLock(); });
+
+    // ----- 休假日 -----
+    let hdY = 2026;
+    const renderHolidays = () => {
+      setv('hdYear', hdY);
+      const list = [...holidays.entries()].filter(([k]) => k.startsWith(`${hdY}-`)).sort(([x], [z]) => x.localeCompare(z));
+      q('hdSummary').textContent = fill(A.hdSummary, { y: hdY, n: list.length });
+      q('hdGrid').innerHTML = Array.from({ length: 12 }, (_, i) => `<section class="tsx-hmon"><h5>${esc(fill(A.monthShort, { m: i + 1, mn: A.monthNames[i] }))}</h5><div class="tsx-cal">${calCells(hdY, i + 1, (day, dd) => {
+        const hn = holidays.get(day);
+        return `<button type="button" class="tsx-hday${hn ? ' hol' : isWeekend(day) ? ' we' : ''}" data-hday="${day}" title="${day}${hn ? ` ${esc(hn)}` : ''}"><span>${dd}</span>${hn ? `<small>${esc(hn)}</small>` : ''}</button>`;
+      }, '<span></span>')}</div></section>`).join('');
+      q('hdList').innerHTML = list.length ? list.map(([k, n]) => `<tr class="tsx-click" data-hday="${k}" tabindex="0"><td class="tsx-code">${k}</td><td>${esc(n)}</td></tr>`).join('') : `<tr><td colspan="2"><div class="tsx-empty sm">${esc(A.hdNone)}</div></td></tr>`;
+    };
+    const editHoliday = (day: string) => {
+      const old = holidays.get(day);
+      const btns: Btn[] = [];
+      if (old) btns.push({ label: t.del, cls: 'red-out', run: () => { holidays.delete(day); logAudit('holiday_deleted', '', `${day} ${old}`); renderHolidays(); msg('hdMsg', A.hdDeleted); } });
+      btns.push({ label: A.cancel, cls: 'out' }, { label: A.saveBtn, cls: 'indigo', run: () => {
+        const nd = dlgVal('date');
+        const nn = dlgVal('name');
+        if (!nd) return dlgErr(t.toast.pickDate);
+        if (!nn) return dlgErr(A.needName);
+        if (old && nd !== day) holidays.delete(day);
+        holidays.set(nd, nn);
+        logAudit(old ? 'holiday_updated' : 'holiday_created', '', `${nd} ${nn}`);
+        renderHolidays();
+        msg('hdMsg', A.hdSaved);
+      } });
+      openDlg(old ? A.hdEdit : A.hdNew, `<label class="tsx-lbl">${esc(A.hdDate)}<input type="date" class="tsx-ain" data-dlg="date" value="${day}" /></label><label class="tsx-lbl">${esc(A.hdName)}<input class="tsx-ain" data-dlg="name" value="${esc(old ?? '')}" placeholder="${esc(A.hdNamePh)}" /></label>`, btns, A.hdKicker);
+      dlg.querySelector<HTMLInputElement>('[data-dlg="name"]')?.focus({ preventScroll: true });
+    };
+    const hdPick = (e: Event) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-hday]'); if (b) editHoliday(b.dataset.hday!); };
+    q('hdGrid').addEventListener('click', hdPick);
+    q('hdList').addEventListener('click', hdPick);
+    rowKeys(q('hdList'));
+    q('hdPrev').addEventListener('click', () => { hdY--; hideMsg('hdMsg'); renderHolidays(); });
+    q('hdNext').addEventListener('click', () => { hdY++; hideMsg('hdMsg'); renderHolidays(); });
+    q('hdYear').addEventListener('change', () => { hdY = num('hdYear', 2000, 2100, hdY); renderHolidays(); });
+    q('hdImport').addEventListener('click', () => {
+      let n = 0;
+      (A.importHol as string[][]).forEach(([md, name]) => { const k = `${hdY}-${md}`; if (!holidays.has(k)) { holidays.set(k, name); n++; } });
+      logAudit('holiday_imported', '', String(hdY));
+      renderHolidays();
+      msg('hdMsg', fill(A.hdImported, { n }));
+    });
+
+    // ----- 操作紀錄 -----
+    const renderAudit = () => {
+      const f = val('auQuery').trim().toLowerCase();
+      const list = audits.filter((x) => !f || [x.type, A.ev[x.type] ?? '', x.actor, x.subject, x.detail].some((v) => v.toLowerCase().includes(f)));
+      q('auSummary').textContent = fill(A.auSummary, { n: list.length });
+      q('auList').innerHTML = list.length ? list.map((x) => `<tr><td class="tsx-code">${esc(x.time)}</td><td>${esc(A.ev[x.type] ?? x.type)}</td><td>${esc(x.actor)}</td><td>${esc(x.subject)}</td><td>${esc(x.detail)}</td></tr>`).join('') : `<tr><td colspan="5"><div class="tsx-empty sm">${esc(A.auNone)}</div></td></tr>`;
+    };
+    q('auForm').addEventListener('submit', (e) => { e.preventDefault(); renderAudit(); });
+
+    const renderSec = (k: string) => {
+      if (k === 'employees') { if (selEmp) renderDetail(); else renderDir(); }
+      else if (k === 'master') renderMaster();
+      else if (k === 'projects') renderProjects();
+      else if (k === 'pool') runPool();
+      else if (k === 'lock') renderLock();
+      else if (k === 'holidays') renderHolidays();
+      else if (k === 'audit') renderAudit();
+    };
+
+    // ---------- 兩個畫面的切換 ----------
+    const setView = (v: string) => {
+      el.querySelectorAll<HTMLElement>('[data-view]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.view === v)));
+      const admin = v === 'admin';
+      q('viewEmp').hidden = admin;
+      q('ctlEmp').hidden = admin;
+      q('viewAdmin').hidden = !admin;
+      q('ctlAdmin').hidden = !admin;
+      q('modal').hidden = true;
+      closeDlg();
+      if (admin) renderSec(sec);
+      else {
+        // 後台改過的專案、員工或紀錄，回到員工畫面時重新帶入；員工若已被移除就重新查詢一次（會顯示找不到）。
+        if (emp && !findStaff(emp)) q('lookup').click();
+        render();
+        if (!q('mSummary').hidden) q('mQuery').click();
+      }
+    };
+    el.querySelectorAll<HTMLElement>('[data-view]').forEach((b) => b.addEventListener('click', () => setView(b.dataset.view!)));
+
+    // ---------- 開場就有內容：E001 已查詢、草稿三列合計 100%、Excel 已選檔、本月紀錄已查詢 ----------
+    // 與管理員後台的示範「今天」2026-11-26 一致
+    q<HTMLInputElement>('date').value = '2026-11-26';
+    rows = [E('PRJ-001', 1, 50), E('PRJ-002', 2, 30), E('ADM-001', 3, 20)];
+    excelPicked = true;
+    q('excelFile').textContent = 'timesheet_demo.xlsx';
+    render();
+    q('lookup').click();
+    setv('mEmp', 'E001');
+    q('mQuery').click();
+    renderDir();
+    runPool();
+    runMissing('full_month');
+  }
+</script>

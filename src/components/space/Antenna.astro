@@ -1,0 +1,30 @@
+---
+// 聯絡區的天線。純裝飾；平時慢慢發出訊號波，滑過或聚焦「寫信給我」時加快。
+---
+<div class="antenna" aria-hidden="true">
+  <span class="wave"></span>
+  <span class="wave" style="animation-delay: 1s"></span>
+  <span class="wave" style="animation-delay: 2s"></span>
+  <span class="dish"></span>
+  <span class="mast"></span>
+  <span class="base"></span>
+  <span class="tip"></span>
+</div>
+
+<style>
+  .antenna { position: relative; width: 11rem; height: 11rem; flex: none; }
+  .antenna span { position: absolute; display: block; }
+  .wave { inset: 0; border-radius: 50%; border: 2px solid var(--nebula); opacity: 0; animation: an-wave 3s ease-out infinite; }
+  .dish {
+    left: 22%; top: 29%; width: 56%; height: 28%; border-radius: 0 0 100px 100px;
+    background: #e3e8f5; border: 2px solid var(--ink); border-top-width: 3px; transform: rotate(-24deg);
+  }
+  .mast { left: calc(50% - 4px); top: 54%; width: 8px; height: 26%; background: var(--ink); }
+  .base { left: calc(50% - 24px); top: 78%; width: 48px; height: 8px; border-radius: 4px; background: var(--ink); }
+  .tip { left: 58%; top: 20%; width: 10px; height: 10px; border-radius: 50%; background: var(--tag); border: 2px solid var(--ink); }
+  @keyframes an-wave {
+    from { opacity: 0.7; transform: scale(0.3); }
+    to { opacity: 0; transform: scale(1); }
+  }
+  :global(.contact:has(.cta:hover, .cta:focus-visible)) .wave { animation-duration: 1.2s; }
+</style>

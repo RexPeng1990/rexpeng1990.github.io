@@ -1,0 +1,290 @@
+---
+// 網頁上會動、會回應操作的部分都在這支小腳本，沒有任何套件。
+// 全部是漸進增強：腳本沒載入時內容照樣全部可見、連結照樣可用。
+// 開啟「減少動態效果」時：不做視差、不隱藏進場內容、火箭不播放直接換頁。
+// 右下角的「暫停動畫」讓沒開系統設定的人也能停住一直在動的背景（WCAG 2.2.2），選擇會記住。
+import type { Lang } from '../../data/site';
+import { ui } from '../../data/site';
+interface Props {
+  lang: Lang;
+  /** 中英並列的頁面（例如 404）：按鈕文字同時寫中英文 */
+  bilingual?: boolean;
+}
+const { lang, bilingual = false } = Astro.props;
+const label = (t: Record<Lang, string>) => (bilingual ? `${t.zh} / ${t.en}` : t[lang]);
+---
+<button class="motion-toggle" type="button" hidden data-motion-toggle
+  data-pause={label(ui.pauseMotion)} data-play={label(ui.playMotion)}>{label(ui.pauseMotion)}</button>
+
+<style is:global>
+  .motion-paused *, .motion-paused *::before, .motion-paused *::after { animation-play-state: paused !important; }
+  /* 暫停只停一直重複的背景動畫。只播一次的進場動畫若停在第一格會看不到內容，改成直接顯示結果；
+     進場淡入的保險（腳本沒跑時 2.5 秒後自己顯示）照常計時 */
+  .motion-paused .tag--swing, .motion-paused .enter, .motion-paused .tips { animation: none !important; }
+  .motion-paused .reveal { animation-play-state: running !important; }
+  .motion-toggle {
+    position: fixed; right: 1rem; bottom: 1rem; z-index: 20; min-height: 44px; padding: 0 1rem;
+    border: 1px solid #dce2ee; border-radius: 999px; background: rgba(255, 255, 255, 0.92);
+    color: var(--ink); font: inherit; font-size: var(--step--1); font-weight: 600; cursor: pointer;
+    box-shadow: 0 8px 24px -16px rgba(22, 38, 58, 0.6);
+  }
+  .motion-toggle:hover { border-color: var(--nebula); color: var(--nebula-ink); }
+  .motion-toggle[hidden] { display: none; }
+  /* 系統已經要求減少動態效果時，背景本來就不動，不需要這顆按鈕 */
+  @media (prefers-reduced-motion: reduce) { .motion-toggle { display: none; } }
+</style>
+
+<script>
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const root = document.documentElement;
+  const paused = () => root.classList.contains('motion-paused');
+
+  // 暫停動畫按鈕：Base 的 <head> 已依上次的選擇先標上 .motion-paused，這裡只負責切換與記住
+  const toggle = document.querySelector<HTMLButtonElement>('[data-motion-toggle]');
+  if (toggle) {
+    // 按鈕文字直接說明按下去會做什麼（暫停或播放）
+    const sync = () => {
+      toggle.textContent = (paused() ? toggle.dataset.play : toggle.dataset.pause) ?? '';
+    };
+    toggle.hidden = false;
+    sync();
+    toggle.addEventListener('click', () => {
+      root.classList.toggle('motion-paused');
+      try {
+        localStorage.setItem('motion', paused() ? 'paused' : 'on');
+      } catch {
+        // 瀏覽器不讓存就只在這一頁有效
+      }
+      sync();
+    });
+  }
+
+  // 進場淡入：Base 在 <head> 先標上 .js，CSS 才把還沒進入畫面的段落藏起來
+  const reveals = document.querySelectorAll<HTMLElement>('.reveal');
+  if (reduce || !('IntersectionObserver' in window)) {
+    reveals.forEach((el) => el.classList.add('in'));
+  } else {
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (!e.isIntersecting) continue;
+          e.target.classList.add('in');
+          io.unobserve(e.target);
+        }
+      },
+      { rootMargin: '0px 0px -8% 0px' },
+    );
+    reveals.forEach((el) => io.observe(el));
+  }
+
+  // 星空視差：只在有滑鼠的裝置上，用 requestAnimationFrame 合併更新
+  // 讀取畫面裡的星空平常看不到，不必跟著滑鼠移動
+  const layers = [...document.querySelectorAll<HTMLElement>('[data-depth]')].filter((l) => !l.closest('[data-launch-pad]'));
+  if (!reduce && layers.length && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    let frame = 0;
+    let mx = 0;
+    let my = 0;
+    window.addEventListener(
+      'pointermove',
+      (e) => {
+        if (paused()) return;
+        mx = e.clientX / window.innerWidth - 0.5;
+        my = e.clientY / window.innerHeight - 0.5;
+        if (frame) return;
+        frame = requestAnimationFrame(() => {
+          frame = 0;
+          for (const l of layers) {
+            const d = Number(l.dataset.depth) || 0;
+            l.style.transform = `translate3d(${(-mx * d).toFixed(1)}px, ${(-my * d).toFixed(1)}px, 0)`;
+          }
+        });
+      },
+      { passive: true },
+    );
+  }
+
+  // 導覽列：捲到哪一段就標示哪一項，小衛星指示器跟著移過去
+  const nav = document.querySelector<HTMLElement>('[data-topnav]');
+  if (nav && 'IntersectionObserver' in window) {
+    const links = [...nav.querySelectorAll<HTMLAnchorElement>('a[data-spy]')];
+    const indicator = nav.querySelector<HTMLElement>('[data-indicator]');
+    const targets = links
+      .map((a) => document.getElementById(a.hash.slice(1)))
+      .filter((el): el is HTMLElement => el !== null);
+    const setActive = (id: string | null) => {
+      let active: HTMLAnchorElement | undefined;
+      for (const a of links) {
+        const on = a.hash.slice(1) === id;
+        if (on) {
+          a.setAttribute('aria-current', 'true');
+          active = a;
+        } else {
+          a.removeAttribute('aria-current');
+        }
+      }
+      if (!indicator) return;
+      if (!active) {
+        indicator.classList.remove('on');
+        return;
+      }
+      indicator.style.transform = `translateX(${active.offsetLeft + active.offsetWidth / 2}px)`;
+      indicator.classList.add('on');
+      // 窄螢幕上導覽列可以左右捲，目前這一項不在可見範圍時捲過去
+      const track = indicator.parentElement;
+      if (track && (active.offsetLeft < track.scrollLeft || active.offsetLeft + active.offsetWidth > track.scrollLeft + track.clientWidth)) {
+        track.scrollLeft = active.offsetLeft - 8;
+      }
+    };
+    // 網頁字型載入或視窗大小改變後項目位置會變，重新對準指示器
+    let currentId: string | null = null;
+    const realign = () => setActive(currentId);
+    window.addEventListener('resize', realign, { passive: true });
+    document.fonts?.ready.then(realign);
+    const visible = new Set<string>();
+    const spy = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (e.isIntersecting) visible.add(e.target.id);
+          else visible.delete(e.target.id);
+        }
+        // 以頁面順序最後一個進入畫面中線的段落為準
+        const current = targets.filter((t) => visible.has(t.id)).pop();
+        currentId = current ? current.id : null;
+        setActive(currentId);
+      },
+      { rootMargin: '-45% 0px -50% 0px' },
+    );
+    targets.forEach((t) => spy.observe(t));
+  }
+
+  // 詳細頁的展示視窗：內容比視窗高時標上 .is-scrollable 顯示捲動提示；使用者捲過一次就收起來
+  document.querySelectorAll<HTMLElement>('[data-demo-viewport]').forEach((vp) => {
+    const body = vp.querySelector<HTMLElement>('.demo-body');
+    if (!body) return;
+    const update = () => {
+      const scrollable = body.scrollHeight > body.clientHeight + 4;
+      vp.classList.toggle('is-scrollable', scrollable);
+      // 可以捲動時讓視窗能用 Tab 聚焦，鍵盤使用者才能用方向鍵捲動，讀屏也會念出名稱
+      if (scrollable) {
+        body.tabIndex = 0;
+        body.setAttribute('role', 'region');
+        body.setAttribute('aria-label', vp.dataset.label ?? '');
+      } else {
+        body.removeAttribute('tabindex');
+        body.removeAttribute('role');
+        body.removeAttribute('aria-label');
+      }
+    };
+    update();
+    // 網頁字型與圖片載入後內容高度才確定，再判斷一次
+    document.fonts?.ready.then(update);
+    window.addEventListener('load', update, { once: true });
+    if ('ResizeObserver' in window) {
+      const ro = new ResizeObserver(update);
+      ro.observe(body);
+      if (body.firstElementChild) ro.observe(body.firstElementChild);
+    }
+    // 只有使用者自己捲動（滾輪、手指、鍵盤、拖捲軸）才收起提示；展示程式自己捲的不算
+    const dismiss = () => vp.classList.add('has-scrolled');
+    for (const type of ['wheel', 'touchmove', 'keydown', 'pointerdown']) {
+      body.addEventListener(type, dismiss, { once: true, passive: true });
+    }
+  });
+
+  // 展示提示卡：每個專案第一次打開才出現，按「知道了」後記在 localStorage；瀏覽器不讓存時只在這次有效
+  // 提示卡一開始就在版面裡（是否看過由詳細頁的行內腳本在繪製前決定），這裡只負責「知道了」
+  document.querySelectorAll<HTMLElement>('[data-tips]').forEach((card) => {
+    const key = `tips-seen:${card.dataset.tips}`;
+    const close = card.querySelector<HTMLButtonElement>('.tips-close');
+    if (!close) return;
+    close.hidden = false;
+    close.addEventListener('click', () => {
+      card.hidden = true;
+      try {
+        localStorage.setItem(key, '1');
+      } catch {
+        // 不能存就只在這次收起
+      }
+      // 收起後把焦點交給展示區的標題，鍵盤使用者不會掉回頁首
+      document.getElementById('demo-title')?.focus({ preventScroll: true });
+    });
+  });
+
+  // 複製信箱：瀏覽器有 Clipboard API 才顯示按鈕；成功或失敗都在旁邊的狀態區告訴使用者（讀屏也會念）
+  document.querySelectorAll<HTMLButtonElement>('[data-copy]').forEach((btn) => {
+    if (!navigator.clipboard?.writeText) return;
+    btn.hidden = false;
+    const status = btn.parentElement?.querySelector<HTMLElement>('.copy-status');
+    const address = btn.parentElement?.querySelector<HTMLAnchorElement>('a[href^="mailto:"]');
+    let resetTimer = 0;
+    btn.addEventListener('click', async () => {
+      btn.classList.remove('is-copied');
+      window.clearTimeout(resetTimer);
+      if (status) {
+        status.textContent = '';
+        status.classList.remove('is-ok');
+      }
+      try {
+        await navigator.clipboard.writeText(btn.dataset.copy ?? '');
+        // 圖示換成勾，兩秒後換回複製圖示；狀態文字留著
+        btn.classList.add('is-copied');
+        // 連按兩下時兩次複製可能先後完成，先清掉前一次的計時，勾才不會提早消失
+        window.clearTimeout(resetTimer);
+        resetTimer =window.setTimeout(() => btn.classList.remove('is-copied'), 2000);
+        if (status) {
+          status.textContent = btn.dataset.done ?? '';
+          status.classList.add('is-ok');
+        }
+      } catch {
+        // 瀏覽器不讓寫剪貼簿：把信箱選取起來，使用者直接按複製就好
+        if (address) {
+          const range = document.createRange();
+          range.selectNodeContents(address);
+          const sel = window.getSelection();
+          sel?.removeAllRanges();
+          sel?.addRange(range);
+        }
+        if (status) status.textContent = btn.dataset.fail ?? '';
+      }
+    });
+  });
+
+  // 「看說明與互動展示」：首頁維持原樣，中央出現邊緣半透明的火箭圖，往上發射飛出畫面後才換頁；
+  // 換頁時專案名稱照常飛成詳細頁標題。新分頁、修飾鍵、減少動態效果或已暫停動畫時照一般連結處理
+  const pad = document.querySelector<HTMLElement>('[data-launch-pad]');
+  const status = document.querySelector<HTMLElement>('[data-launch-status]');
+  const content = document.querySelector<HTMLElement>('.space');
+  document.querySelectorAll<HTMLAnchorElement>('a[data-launch]').forEach((a) => {
+    a.addEventListener('click', (e) => {
+      // 已經在發射中：忽略第二次點擊，也不要照一般連結跳到另一個專案
+      if (pad?.classList.contains('launching')) {
+        e.preventDefault();
+        return;
+      }
+      if (reduce || paused() || !pad || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      if (status) status.textContent = pad.dataset.text ?? '';
+      // 發射中後面的頁面不能再被點或用鍵盤操作（也避免重複發射）
+      content?.setAttribute('inert', '');
+      pad.classList.add('launching');
+      // 等升空動畫結束（火箭飛出畫面）才換頁；動畫事件沒來時（例如分頁在背景）最多等 1.6 秒
+      const rocket = pad.querySelector<HTMLElement>('.rocket');
+      let gone = false;
+      const go = () => {
+        if (gone) return;
+        gone = true;
+        window.location.href = a.href;
+      };
+      rocket?.addEventListener('animationend', (ev) => {
+        if (ev.animationName.includes('lift')) go();
+      });
+      window.setTimeout(go, 1600);
+    });
+  });
+  // 從詳細頁按上一頁回來時（瀏覽器快取的頁面），收起火箭、恢復頁面操作
+  window.addEventListener('pageshow', () => {
+    pad?.classList.remove('launching');
+    content?.removeAttribute('inert');
+    if (status) status.textContent = '';
+  });
+</script>

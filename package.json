@@ -1,0 +1,17 @@
+{
+  "name": "rexpeng-portfolio",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build && node scripts/check-no-third-party.mjs",
+    "preview": "astro preview",
+    "check": "node scripts/check-dist.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/archivo": "^5.3.0",
+    "@fontsource/noto-sans-tc": "^5.3.1",
+    "astro": "^7.4.13"
+  }
+}

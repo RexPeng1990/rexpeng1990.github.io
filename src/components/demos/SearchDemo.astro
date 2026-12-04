@@ -1,0 +1,335 @@
+---
+// Search Tool 介面重建：主視窗的三個區塊、按鈕、結果表格、搜尋進度視窗、關鍵字管理、
+// 副檔名管理與日誌視窗的文字照原專案。
+// 搜尋對象是頁面內的幾個假日誌檔；實際讀檔、解壓縮與複製結果的做法沒有搬過來。
+import DemoFrame from './DemoFrame.astro';
+import type { Lang } from '../../data/site';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+
+const text = {
+  zh: {
+    settings: '資料夾設定', source: '來源資料夾：', save: '儲存資料夾：', browse: '瀏覽', pick: '選擇', openSave: '開啟儲存資料夾',
+    options: '搜尋選項', mode: '搜尋模式：', modes: { content: '檔案內容', filename: '檔名', both: '檔案內容+檔名' },
+    ignoreCase: '忽略大小寫', exact: '完整符合關鍵字', limitExt: '指定副檔名搜尋', customName: '自訂結果資料夾名稱', zip: '包含 ZIP 檔',
+    start: '開始搜尋', manageKw: '管理關鍵字', manageExt: '管理副檔名', viewLog: '檢視日誌',
+    results: '搜尋結果', tip: '💡 操作提示：雙擊或Enter可開啟選中檔案 | 右鍵查看更多選項',
+    cols: { type: '類型', path: '檔案路徑', kw: '關鍵字', content: '內容', created: '建立時間', modified: '修改時間' },
+    types: { content: '內容', filename: '檔名' },
+    progTitle: '搜尋進度', searching: '🔍 正在搜尋...', current: '目前處理', found: '✅ 已找到 {n} 筆結果', cancel: '取消搜尋',
+    confirm: '確認', cancelAsk: '確定要取消搜尋嗎？', yes: '是', no: '否', ok: '確定', info: '提示', done: '完成', error: '錯誤', warn: '警告',
+    doneMsg: '搜尋完成！\n已處理 {p} 個檔案\n找到 {n} 筆結果\nLog 檔案已儲存於：\n{log}', noFiles: '沒有找到符合條件的檔案',
+    needExt: '請至少設定一種檔案副檔名，或取消勾選「指定副檔名搜尋」',
+    nameTitle: '命名', nameAsk: '請輸入結果資料夾名稱 (留空使用預設命名):', cancelBtn: '取消',
+    incWord: '包含', excWord: '排除', kwTitle: '關鍵字管理', addKw: '新增關鍵字', kwLabel: '關鍵字:', addBtn: '新增(Enter)', include: '包含關鍵字', exclude: '排除關鍵字',
+    no: '編號', kwCol: '關鍵字 (雙擊編輯)', remove: '移除', removeAll: '全部移除', close: '關閉(ESC)', kwExists: '此關鍵字已存在！',
+    removeAllAsk: '確定要移除所有{m}關鍵字嗎？\n\n這將清空整個關鍵字清單。', empty: '清單已經是空的',
+    extTitle: '副檔名管理', analysis: '分析結果', colorInfo: '顏色說明：藍色 = 已在清單中，黑色 = 尚未加入', extCol: '副檔名', countCol: '檔案數量', pctCol: '佔比',
+    analysisHint: '點擊「執行分析」開始掃描資料夾', analysisDone: '分析完成！找到 {k} 種副檔名，共 {n} 個檔案',
+    funcs: '資料夾分析功能', analyze: '執行分析', addSel: '從分析結果加入選取項', saveAnalysis: '儲存分析結果', manual: '手動管理副檔名', newExt: '新增副檔名:', add: '新增',
+    logTitle: '操作日誌', logHint: '雙擊日誌檔案可開啟檢視內容', logCols: ['#', '檔案名稱', '檔案路徑', '檔案大小', '修改時間'], noLog: '未找到日誌檔案', noLogHint: '請先進行搜尋操作', logCount: '找到 {n} 個日誌檔案',
+    openFolder: '開啟所在資料夾', openFile: '（示範）會用預設程式開啟：{f}',
+  },
+  en: {
+    settings: 'Folders', source: 'Source folder:', save: 'Save folder:', browse: 'Browse', pick: 'Choose', openSave: 'Open save folder',
+    options: 'Search options', mode: 'Search mode:', modes: { content: 'File content', filename: 'File name', both: 'Content + name' },
+    ignoreCase: 'Ignore case', exact: 'Whole keyword', limitExt: 'Only listed extensions', customName: 'Name the result folder', zip: 'Include ZIP files',
+    start: 'Search', manageKw: 'Keywords', manageExt: 'Extensions', viewLog: 'View logs',
+    results: 'Results', tip: '💡 Tip: double-click or Enter opens the selected file | right-click for more options',
+    cols: { type: 'Type', path: 'File path', kw: 'Keyword', content: 'Content', created: 'Created', modified: 'Modified' },
+    types: { content: 'Content', filename: 'Name' },
+    progTitle: 'Search progress', searching: '🔍 Searching...', current: 'Processing', found: '✅ {n} results found', cancel: 'Cancel search',
+    confirm: 'Confirm', cancelAsk: 'Cancel the search?', yes: 'Yes', no: 'No', ok: 'OK', info: 'Notice', done: 'Done', error: 'Error', warn: 'Warning',
+    doneMsg: 'Search finished!\nProcessed {p} files\nFound {n} results\nLog saved to:\n{log}', noFiles: 'No files match the conditions',
+    needExt: 'Add at least one extension, or untick "Only listed extensions"',
+    nameTitle: 'Name', nameAsk: 'Name the result folder (leave empty for the default name):', cancelBtn: 'Cancel',
+    incWord: 'include', excWord: 'exclude', kwTitle: 'Keyword manager', addKw: 'Add keyword', kwLabel: 'Keyword:', addBtn: 'Add (Enter)', include: 'Include keywords', exclude: 'Exclude keywords',
+    no: 'No.', kwCol: 'Keyword (double-click to edit)', remove: 'Remove', removeAll: 'Remove all', close: 'Close (ESC)', kwExists: 'This keyword already exists!',
+    removeAllAsk: 'Remove every {m} keyword?\n\nThis clears the whole list.', empty: 'The list is already empty',
+    extTitle: 'Extension manager', analysis: 'Analysis', colorInfo: 'Colors: blue = already listed, black = not added yet', extCol: 'Extension', countCol: 'Files', pctCol: 'Share',
+    analysisHint: 'Click "Analyze" to scan the folder', analysisDone: 'Done! {k} extensions, {n} files',
+    funcs: 'Folder analysis', analyze: 'Analyze', addSel: 'Add selected from analysis', saveAnalysis: 'Save analysis', manual: 'Manage extensions', newExt: 'New extension:', add: 'Add',
+    logTitle: 'Operation logs', logHint: 'Double-click a log file to open it', logCols: ['#', 'File name', 'File path', 'Size', 'Modified'], noLog: 'No log files found', noLogHint: 'Run a search first', logCount: '{n} log files found',
+    openFolder: 'Open containing folder', openFile: '(Demo) Would open with the default app: {f}',
+  },
+}[lang];
+const c = text.cols;
+---
+<DemoFrame name="search" title="Search Tool" lang={lang} t={text} bare>
+  <div class="tkw st">
+    <fieldset class="tk-lf">
+      <legend>{text.settings}</legend>
+      <div class="st-grid">
+        <span>{text.source}</span><input class="tk-entry" data-q="src" value="D:\Demo\TestLogs" /><button class="tk-btn" type="button" data-q="srcBrowse">{text.browse}</button><span></span>
+        <span>{text.save}</span><input class="tk-entry" data-q="dst" value="D:\Demo\SearchOutput" /><button class="tk-btn" type="button" data-q="dstPick">{text.pick}</button><button class="tk-btn" type="button" data-q="openSave">{text.openSave}</button>
+      </div>
+    </fieldset>
+    <fieldset class="tk-lf">
+      <legend>{text.options}</legend>
+      <div class="st-row">
+        <span>{text.mode}</span>
+        {(['content', 'filename', 'both'] as const).map((m, i) => <label class="tk-radio"><input type="radio" name={`st-mode-${lang}`} value={m} checked={i === 0} /> {text.modes[m]}</label>)}
+      </div>
+      <div class="st-row">
+        <label class="tk-check"><input type="checkbox" data-opt="ic" checked /> {text.ignoreCase}</label>
+        <label class="tk-check"><input type="checkbox" data-opt="exact" /> {text.exact}</label>
+        <label class="tk-check"><input type="checkbox" data-opt="ext" checked /> {text.limitExt}</label>
+        <label class="tk-check"><input type="checkbox" data-opt="name" /> {text.customName}</label>
+        <label class="tk-check"><input type="checkbox" data-opt="zip" checked /> {text.zip}</label>
+      </div>
+    </fieldset>
+    <div class="st-btns">
+      <button class="tk-btn" type="button" data-q="start">{text.start}</button>
+      <button class="tk-btn" type="button" data-q="kw">{text.manageKw}</button>
+      <button class="tk-btn" type="button" data-q="ext">{text.manageExt}</button>
+      <button class="tk-btn" type="button" data-q="logs">{text.viewLog}</button>
+    </div>
+    <fieldset class="tk-lf st-results">
+      <legend>{text.results}</legend>
+      <p class="tk-gray st-tip">{text.tip}</p>
+      <div class="tk-tree-wrap st-tree">
+        <table class="tk-tree">
+          <thead><tr><th data-sort="type"><button type="button">{c.type}</button></th><th data-sort="path"><button type="button">{c.path}</button></th><th data-sort="kw"><button type="button">{c.kw}</button></th><th data-sort="content"><button type="button">{c.content}</button></th><th data-sort="created"><button type="button">{c.created}</button></th><th data-sort="modified"><button type="button">{c.modified}</button></th></tr></thead>
+          <tbody data-q="rows"></tbody>
+        </table>
+      </div>
+      <div class="st-menu" data-q="menu" hidden><button type="button" data-q="menuOpen">{text.openFolder}</button></div>
+    </fieldset>
+    <div class="tk-progress st-prog"><span data-q="bar"></span></div>
+    <p class="tk-gray st-dev">Developed by RexPeng</p>
+  </div>
+</DemoFrame>
+
+<style is:global>
+  .st { display: grid; gap: 8px; padding: 10px; min-height: 550px; grid-template-rows: auto auto auto 1fr auto auto; }
+  .st-grid { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 8px 10px; align-items: center; padding: 2px 0; }
+  .st-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 20px; padding: 5px 5px; }
+  .st-btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 20px; }
+  .st-results { display: grid; grid-template-rows: auto 1fr; gap: 2px; position: relative; }
+  .st-tip { font-size: 11px; }
+  .st-tree { min-height: 200px; max-height: 280px; }
+  .st-tree table { min-width: 860px; }
+  /* 表頭裡的 button 只為了鍵盤操作，外觀維持原工具的純文字。 */
+  .st th[data-sort] > button { font: inherit; color: inherit; background: none; border: 0; margin: 0; padding: 0; width: 100%; text-align: inherit; cursor: pointer; }
+  .st th[data-sort] > button:focus-visible, .st tr[tabindex]:focus-visible, .st-dlg tr[tabindex]:focus-visible { outline: 1px dotted #000; outline-offset: -1px; border-radius: 0; }
+  .st-tree td:nth-child(4) { max-width: 320px; overflow: hidden; text-overflow: ellipsis; }
+  .st-prog { margin: 0 auto; width: min(600px, 100%); }
+  .st-dev { text-align: right; font-size: 10px; }
+  .st-menu { position: absolute; z-index: 5; background: #f0f0f0; border: 1px solid #979797; box-shadow: 2px 2px 4px rgba(0,0,0,.2); padding: 2px; }
+  .st-menu[hidden] { display: none; }
+  .st-menu button { border: 0; background: transparent; padding: 3px 24px; font: inherit; cursor: pointer; }
+  .st-menu button:hover { background: #91c9f7; }
+  .st-dlg { display: grid; gap: 8px; min-width: min(520px, 100%); }
+  .st-dlg .tk-lf { display: grid; gap: 6px; }
+  .st-dlg .row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .st-dlg .side { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: start; }
+  .st-dlg .side > div:last-child { display: grid; gap: 4px; }
+  .st-dlg .tk-tree-wrap { max-height: 190px; }
+  .st-dlg .in-list { color: #0000ff; }
+  .st-big { font-size: 15px; font-weight: 700; }
+  @container tkw (max-width: 620px) {
+    .st-grid { grid-template-columns: auto minmax(0, 1fr) auto; }
+    .st-grid > :nth-child(8) { grid-column: 2 / 4; justify-self: start; }
+    .st-grid > :nth-child(4) { display: none; }
+  }
+</style>
+
+<script>
+  import { demoRoot, $, $$, esc, fill, sleep, pad, sortable, winDialog, placeMenu, rowKeys } from './util';
+
+  const d = demoRoot<any>('search');
+  if (d) {
+    const { el, t } = d;
+    const q = <E extends Element = HTMLElement>(k: string) => $<E>(el, `[data-q="${k}"]`);
+    const win = $(el, '.st');
+    const opt = (k: string) => $<HTMLInputElement>(el, `[data-opt="${k}"]`).checked;
+    const yesNo = t.yes ? [t.yes, t.no] : ['Yes', 'No'];
+
+    type F = { path: string; zip?: string; created: string; modified: string; size: string; lines: string[] };
+    const files: F[] = [
+      { path: 'Station_A\\run_0412.log', created: '2026-04-12 08:00', modified: '2026-04-12 08:03', size: '4 KB', lines: ['08:01:02 INFO  Start test sequence', '08:01:15 PASS  Voltage check 12.01V', '08:02:40 ERROR Timeout waiting for device response', '08:02:41 INFO  Retry 1/3', '08:02:55 ERROR Timeout waiting for device response (retry)', '08:03:10 PASS  Memory test'] },
+      { path: 'Station_A\\run_0413.log', created: '2026-04-13 09:09', modified: '2026-04-13 09:12', size: '3 KB', lines: ['09:10:00 INFO  Start test sequence', '09:11:22 WARN  Fan speed below threshold', '09:12:05 PASS  All tests completed'] },
+      { path: 'Station_B\\error_summary.txt', created: '2026-04-13 14:20', modified: '2026-04-13 14:30', size: '1 KB', lines: ['Result: FAIL', 'error code 0x1F at step 7', 'Operator note: retest required'] },
+      { path: 'Station_B\\config.ini', created: '2026-04-01 10:00', modified: '2026-04-01 10:00', size: '1 KB', lines: ['FLAG=DEBUG_MODE', 'LOGLEVEL=2'] },
+      { path: 'Parts\\list_v2.csv', created: '2026-03-28 16:40', modified: '2026-03-28 16:45', size: '2 KB', lines: ['Item 10, Resistor 10K', 'Item 20, Capacitor 100nF, qty mismatch'] },
+      { path: 'archive\\logs_0410.zip', zip: 'run_0410.log', created: '2026-04-10 07:50', modified: '2026-04-10 07:56', size: '12 KB', lines: ['07:55:00 ERROR Timeout waiting for device response', '07:56:10 PASS  Retest OK'] },
+      { path: 'README.md', created: '2026-03-01 09:00', modified: '2026-03-01 09:00', size: '1 KB', lines: ['This folder holds raw test logs.', 'Error handling notes are in the wiki.'] },
+    ];
+    const kw = { include: ['ERROR', 'Timeout'], exclude: ['retry'] };
+    let exts = ['.log', '.txt', '.ini', '.csv'];
+    const logFiles: { name: string; path: string; size: string; time: string }[] = [];
+    let lastFolder = '';
+
+    // ---------- 結果表格 ----------
+    type Hit = { type: string; path: string; kw: string; content: string; created: string; modified: string };
+    let hits: Hit[] = [];
+    let selected = -1;
+    const drawRows = (rows: Hit[]) => {
+      selected = -1;
+      q('rows').innerHTML = rows.map((h, i) => `<tr data-i="${i}" tabindex="0" aria-selected="false"><td>${esc(h.type)}</td><td>${esc(h.path)}</td><td>${esc(h.kw)}</td><td title="${esc(h.content)}">${esc(h.content)}</td><td>${h.created}</td><td>${h.modified}</td></tr>`).join('');
+      shown = rows;
+    };
+    let shown: Hit[] = [];
+    const unsort = sortable(q<HTMLTableElement>('rows').closest('table')!, () => hits, drawRows);
+    q('rows').addEventListener('click', (e) => {
+      const tr = (e.target as HTMLElement).closest('tr');
+      $$(q('rows'), 'tr').forEach((r) => { r.classList.toggle('is-sel', r === tr); r.setAttribute('aria-selected', String(r === tr)); });
+      selected = tr ? Number(tr.dataset.i) : -1;
+      q('menu').hidden = true;
+    });
+    const openSel = () => { if (selected >= 0) winDialog(win, { title: t.info, kind: 'info', body: fill(t.openFile, { f: `D:\\Demo\\TestLogs\\${shown[selected].path}` }) }); };
+    q('rows').addEventListener('dblclick', openSel);
+    rowKeys(q('rows'), openSel);
+    q('rows').addEventListener('contextmenu', (e) => {
+      const tr = (e.target as HTMLElement).closest('tr');
+      if (!tr) return;
+      e.preventDefault();
+      tr.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      const box = $(el, '.st-results').getBoundingClientRect();
+      const m = q('menu');
+      placeMenu(m, box, (e as MouseEvent).clientX, (e as MouseEvent).clientY);
+    });
+    q('menuOpen').addEventListener('click', () => { q('menu').hidden = true; const p = shown[selected]?.path ?? ''; winDialog(win, { title: t.info, kind: 'info', body: fill(t.openFile, { f: `D:\\Demo\\TestLogs\\${p.slice(0, p.lastIndexOf('\\'))}` }) }); });
+    document.addEventListener('click', (e) => { if (!(e.target as HTMLElement).closest('.st-menu')) q('menu').hidden = true; });
+
+    // ---------- 搜尋 ----------
+    const escRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const match = (s: string, k: string) => {
+      const ic = opt('ic');
+      if (opt('exact')) return new RegExp(`\\b${escRe(k)}\\b`, ic ? 'i' : '').test(s);
+      return ic ? s.toLowerCase().includes(k.toLowerCase()) : s.includes(k);
+    };
+    // 依目前勾選的「包含 ZIP」「指定副檔名」決定要掃的檔案；開始搜尋與開頁預設結果共用
+    const scanFiles = () => files.filter((f) => (opt('zip') || !f.zip) && (!opt('ext') || f.zip || exts.includes(f.path.slice(f.path.lastIndexOf('.')).toLowerCase())));
+    const curMode = () => $<HTMLInputElement>(el, `[name^="st-mode"]:checked`).value;
+    const hitsIn = (f: F, mode: string): Hit[] => {
+      const out: Hit[] = [];
+      const shownPath = f.zip ? `${f.path}\\${f.zip}` : f.path;
+      for (const k of kw.include) {
+        if ((mode === 'filename' || mode === 'both') && match((f.zip || f.path).split('\\').pop()!, k)) out.push({ type: t.types.filename, path: shownPath, kw: k, content: '', created: f.created, modified: f.modified });
+        if (mode === 'content' || mode === 'both') f.lines.forEach((line, n) => { if (match(line, k) && !kw.exclude.some((x) => match(line, x))) out.push({ type: f.zip ? 'ZIP' : t.types.content, path: shownPath, kw: k, content: `Line ${n + 1}: ${line.trim()}`, created: f.created, modified: f.modified }); });
+      }
+      return out;
+    };
+    const askName = () => new Promise<string | null>((resolve) => {
+      const dlg = winDialog(win, { title: t.nameTitle, html: true, body: `<p>${esc(t.nameAsk)}</p><input class="tk-entry" style="width:100%;margin-top:8px" data-name />`, buttons: [{ label: t.ok, run: () => resolve(input.value.trim()) }, { label: t.cancelBtn, run: () => resolve(null) }] });
+      const input = $<HTMLInputElement>(dlg.body, '[data-name]');
+      input.focus();
+    });
+
+    q('start').addEventListener('click', async () => {
+      if (opt('ext') && !exts.length) { winDialog(win, { title: t.warn, kind: 'warn', body: t.needExt }); return; }
+      const mode = $<HTMLInputElement>(el, `[name^="st-mode"]:checked`).value;
+      const scan = scanFiles();
+      if (!scan.length) { winDialog(win, { title: t.info, kind: 'info', body: t.noFiles }); return; }
+      const now = new Date();
+      let folder = `SearchResults_${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}_${pad(now.getHours())}-${pad(now.getMinutes())}-${pad(now.getSeconds())}`;
+      if (opt('name')) { const n = await askName(); if (n === null) return; if (n) folder = n; }
+
+      let cancelled = false;
+      const prog = winDialog(win, { title: t.progTitle, html: true, wide: true, body: `<div class="st-dlg"><p class="st-big">${esc(t.searching)}</p><div class="tk-progress"><span data-p></span></div><p data-pct>0%</p><fieldset class="tk-lf"><legend>${esc(t.current)}</legend><p data-cur></p><p data-zip style="color:blue"></p></fieldset><p data-found>${esc(fill(t.found, { n: 0 }))}</p></div>`, buttons: [{ label: t.cancel, run: () => { cancelled = true; } }] });
+      const pb = prog.body;
+      hits = [];
+      let processed = 0;
+      for (const f of scan) {
+        if (cancelled) break;
+        processed++;
+        const pct = (processed / scan.length) * 100;
+        $(pb, '[data-p]').style.width = `${pct}%`;
+        $(pb, '[data-pct]').textContent = `${pct.toFixed(1)}%`;
+        $(pb, '[data-cur]').textContent = f.zip ? `📦 ZIP: ${f.path.split('\\').pop()}` : `📁 ${f.path}`;
+        $(pb, '[data-zip]').textContent = f.zip ? `   └─ ${f.zip}` : '';
+        hits.push(...hitsIn(f, mode));
+        $(pb, '[data-found]').textContent = fill(t.found, { n: hits.length });
+        q('bar').style.width = `${pct}%`;
+        await sleep(260);
+      }
+      prog.close();
+      if (cancelled) return;
+      unsort(); // 新結果照掃描順序顯示，表頭不再標示排序
+      drawRows(hits);
+      lastFolder = `${q<HTMLInputElement>('dst').value}\\${folder}`;
+      const logName = `log_${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}.txt`;
+      logFiles.unshift({ name: logName, path: lastFolder, size: '2 KB', time: `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}` });
+      winDialog(win, { title: t.done, kind: 'info', body: fill(t.doneMsg, { p: processed, n: hits.length, log: `${lastFolder}\\${logName}` }) });
+    });
+
+    q('openSave').addEventListener('click', () => winDialog(win, { title: t.info, kind: 'info', body: fill(t.openFile, { f: q<HTMLInputElement>('dst').value }) }));
+    q('srcBrowse').addEventListener('click', () => { q<HTMLInputElement>('src').value = 'D:\\Demo\\TestLogs'; });
+    q('dstPick').addEventListener('click', () => { q<HTMLInputElement>('dst').value = 'D:\\Demo\\SearchOutput'; });
+
+    // 對話框清單的選取：只標示被點的那一列
+    const pick = (body: HTMLElement, tr: Element | null) => $$(body, 'tr').forEach((r) => { r.classList.toggle('is-sel', r === tr); r.setAttribute('aria-selected', String(r === tr)); });
+
+    // ---------- 關鍵字管理 ----------
+    // 一次只能有一個對話框，所以警告關閉後要把管理視窗開回原本的分頁
+    const openKw = (tab0: 'include' | 'exclude' = 'include') => {
+      let tab = tab0;
+      const dlg = winDialog(win, { title: t.kwTitle, wide: true, html: true, buttons: [{ label: t.close }], body: `<div class="st-dlg"><fieldset class="tk-lf"><legend>${esc(t.addKw)}</legend><div class="row"><span>${esc(t.kwLabel)}</span><input class="tk-entry" style="flex:1" data-k /><button class="tk-btn" type="button" data-add>${esc(t.addBtn)}</button></div></fieldset><div class="tk-tabs"><button type="button" class="tk-tab" data-t="include" aria-selected="${tab === 'include'}">${esc(t.include)}</button><button type="button" class="tk-tab" data-t="exclude" aria-selected="${tab === 'exclude'}">${esc(t.exclude)}</button></div><div class="side"><div class="tk-tree-wrap"><table class="tk-tree"><thead><tr><th class="c" style="width:60px">${esc(t.no)}</th><th>${esc(t.kwCol)}</th></tr></thead><tbody data-list></tbody></table></div><div><button class="tk-btn" type="button" data-rm>${esc(t.remove)}</button><button class="tk-btn" type="button" data-rmall>${esc(t.removeAll)}</button></div></div></div>` });
+      const b = dlg.body;
+      let sel = -1;
+      rowKeys($(b, '[data-list]'));
+      const draw = () => { $(b, '[data-list]').innerHTML = kw[tab].map((k, i) => `<tr data-i="${i}" tabindex="0" aria-selected="false"><td class="c">${i + 1}</td><td>${esc(k)}</td></tr>`).join(''); sel = -1; };
+      $$(b, '[data-t]').forEach((x) => x.addEventListener('click', () => { tab = x.dataset.t as any; $$(b, '[data-t]').forEach((y) => y.setAttribute('aria-selected', String(y === x))); draw(); }));
+      $(b, '[data-list]').addEventListener('click', (e) => { const tr = (e.target as HTMLElement).closest('tr'); pick($(b, '[data-list]'), tr); sel = tr ? Number(tr.dataset.i) : -1; });
+      const input = $<HTMLInputElement>(b, '[data-k]');
+      const add = () => {
+        const v = input.value.trim();
+        if (!v) return;
+        if (kw[tab].includes(v)) { winDialog(win, { title: t.warn, kind: 'warn', body: t.kwExists, buttons: [{ label: t.ok, run: () => openKw(tab) }] }); return; }
+        kw[tab].push(v); input.value = ''; draw();
+      };
+      $(b, '[data-add]').addEventListener('click', add);
+      input.addEventListener('keydown', (e) => { if (e.key === 'Enter') add(); });
+      $(b, '[data-rm]').addEventListener('click', () => { if (sel >= 0) { kw[tab].splice(sel, 1); draw(); } });
+      $(b, '[data-rmall]').addEventListener('click', () => {
+        if (!kw[tab].length) { winDialog(win, { title: t.info, kind: 'info', body: t.empty, buttons: [{ label: t.ok, run: () => openKw(tab) }] }); return; }
+        winDialog(win, { title: t.confirm, kind: 'question', body: fill(t.removeAllAsk, { m: tab === 'include' ? t.incWord : t.excWord }), buttons: [{ label: yesNo[0], run: () => { kw[tab] = []; openKw(tab); } }, { label: yesNo[1], run: () => openKw(tab) }] });
+      });
+      draw();
+      input.focus();
+    };
+    q('kw').addEventListener('click', () => openKw());
+
+    // ---------- 副檔名管理 ----------
+    const openExt = () => {
+      const dlg = winDialog(win, { title: t.extTitle, wide: true, html: true, buttons: [{ label: t.close }], body: `<div class="st-dlg"><fieldset class="tk-lf"><legend>${esc(t.analysis)}</legend><p class="tk-gray" style="font-size:10px">${esc(t.colorInfo)}</p><div class="tk-tree-wrap"><table class="tk-tree"><thead><tr><th>${esc(t.extCol)}</th><th class="r">${esc(t.countCol)}</th><th class="r">${esc(t.pctCol)}</th></tr></thead><tbody data-an></tbody></table></div><p data-st>${esc(t.analysisHint)}</p></fieldset><fieldset class="tk-lf"><legend>${esc(t.funcs)}</legend><div class="row"><button class="tk-btn" type="button" data-go>${esc(t.analyze)}</button><button class="tk-btn" type="button" data-addsel>${esc(t.addSel)}</button></div></fieldset><fieldset class="tk-lf"><legend>${esc(t.manual)}</legend><div class="row"><span>${esc(t.newExt)}</span><input class="tk-entry" data-new /><button class="tk-btn" type="button" data-addext>${esc(t.add)}</button></div><div class="side"><div class="tk-tree-wrap"><table class="tk-tree"><thead><tr><th class="c" style="width:60px">${esc(t.no)}</th><th>${esc(t.extCol)}</th></tr></thead><tbody data-exts></tbody></table></div><div><button class="tk-btn" type="button" data-rm>${esc(t.remove)}</button><button class="tk-btn" type="button" data-rmall>${esc(t.removeAll)}</button></div></div></fieldset></div>` });
+      const b = dlg.body;
+      let sel = -1, anSel: string | null = null;
+      rowKeys($(b, '[data-an]'));
+      rowKeys($(b, '[data-exts]'));
+      const counts: [string, number][] = [];
+      const drawExts = () => { $(b, '[data-exts]').innerHTML = exts.map((x, i) => `<tr data-i="${i}" tabindex="0" aria-selected="false"><td class="c">${i + 1}</td><td>${esc(x)}</td></tr>`).join(''); sel = -1; drawAn(); };
+      const drawAn = () => { const total = counts.reduce((s, [, n]) => s + n, 0); $(b, '[data-an]').innerHTML = counts.map(([x, n]) => `<tr data-x="${esc(x)}" tabindex="0" aria-selected="false" class="${exts.includes(x) ? 'in-list' : ''}"><td>${esc(x)}</td><td class="r">${n}</td><td class="r">${((n / total) * 100).toFixed(1)}%</td></tr>`).join(''); };
+      $(b, '[data-go]').addEventListener('click', () => {
+        const map: Record<string, number> = {};
+        files.forEach((f) => { const x = f.path.slice(f.path.lastIndexOf('.')).toLowerCase(); map[x] = (map[x] || 0) + 1; });
+        counts.splice(0, counts.length, ...Object.entries(map).sort((a, b2) => b2[1] - a[1]));
+        drawAn();
+        $(b, '[data-st]').textContent = fill(t.analysisDone, { k: counts.length, n: files.length });
+      });
+      $(b, '[data-an]').addEventListener('click', (e) => { const tr = (e.target as HTMLElement).closest('tr'); pick($(b, '[data-an]'), tr); anSel = tr?.dataset.x ?? null; });
+      $(b, '[data-addsel]').addEventListener('click', () => { if (anSel && !exts.includes(anSel)) { exts.push(anSel); drawExts(); } });
+      $(b, '[data-exts]').addEventListener('click', (e) => { const tr = (e.target as HTMLElement).closest('tr'); pick($(b, '[data-exts]'), tr); sel = tr ? Number(tr.dataset.i) : -1; });
+      $(b, '[data-addext]').addEventListener('click', () => { let v = $<HTMLInputElement>(b, '[data-new]').value.trim().toLowerCase(); if (!v) return; if (!v.startsWith('.')) v = `.${v}`; if (!exts.includes(v)) exts.push(v); $<HTMLInputElement>(b, '[data-new]').value = ''; drawExts(); });
+      $(b, '[data-rm]').addEventListener('click', () => { if (sel >= 0) { exts.splice(sel, 1); drawExts(); } });
+      $(b, '[data-rmall]').addEventListener('click', () => { if (!exts.length) { winDialog(win, { title: t.info, kind: 'info', body: t.empty, buttons: [{ label: t.ok, run: openExt }] }); return; } exts = []; drawExts(); });
+      drawExts();
+    };
+    q('ext').addEventListener('click', openExt);
+
+    // ---------- 日誌視窗 ----------
+    q('logs').addEventListener('click', () => {
+      const rows = logFiles.length ? logFiles.map((l, i) => `<tr><td class="c">${i + 1}</td><td>${esc(l.name)}</td><td>${esc(l.path)}</td><td class="r">${l.size}</td><td>${l.time}</td></tr>`).join('') : `<tr><td></td><td>${esc(t.noLog)}</td><td>${esc(t.noLogHint)}</td><td></td><td></td></tr>`;
+      winDialog(win, { title: t.logTitle, wide: true, html: true, buttons: [{ label: t.close }], body: `<div class="st-dlg"><p>${esc(t.logHint)}</p><div class="tk-tree-wrap"><table class="tk-tree"><thead><tr>${(t.logCols as string[]).map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div><p>${esc(fill(t.logCount, { n: logFiles.length }))}</p></div>` });
+    });
+
+    // 開頁時先顯示一次用預設選項跑完的結果（5 筆），日誌視窗也有對應的一份日誌
+    hits = scanFiles().flatMap((f) => hitsIn(f, curMode()));
+    drawRows(hits);
+    q('bar').style.width = '100%';
+    lastFolder = 'D:\\Demo\\SearchOutput\\SearchResults_2026-12-03_09-30-00';
+    logFiles.push({ name: 'log_20261203_093000.txt', path: lastFolder, size: '2 KB', time: '2026-12-03 09:30' });
+  }
+</script>

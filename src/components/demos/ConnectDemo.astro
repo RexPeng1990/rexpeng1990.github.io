@@ -1,0 +1,163 @@
+---
+// Server 連線工具介面重建：視窗大小、設定選項、狀態訊息框、按鈕與狀態列照原專案。
+// 示範資料皆為虛構；實際連線與驗證的做法沒有搬過來，結果都是固定的示範流程。
+import DemoFrame from './DemoFrame.astro';
+import type { Lang } from '../../data/site';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+
+const text = {
+  zh: {
+    frame: 'Server 連線工具', title: '🔗 Server連線工具',
+    scenario: '示範情境：', normal: '所有伺服器正常', offline: 'fs-demo-02 離線', reopen: '重新開啟程式',
+    settings: '⚙️ 設定選項', autostart: '開機時自動連線', launch: '啟動程式後自動連線', autoclose: '開機連線成功後自動關閉',
+    statusMsg: '📋 狀態訊息：', connect: '🚀 建立連線', check: '🔍 檢查狀態', version: '版本: v{v}',
+    notYet: '尚未建立連線', notConnected: '🔸 尚未連線', connecting: '🔄 連線中', connected: '已連線:', failed: '❌ 連線失敗', unreachableStatus: '❌ 伺服器無法連線',
+    startNo: '程式啟動檢查: 尚未連線至目標伺服器', startYes: '程式啟動檢查: {s}',
+    hostStart: '[{h}] 🔐 建立連線', hostOk: '[{h}] ✅ 連線成功，可存取 {h}', hostFail: '[{h}] ❌ 連線失敗：無法連線到主機',
+    done: '連線完成，{s}', fail: '連線失敗，請檢查網路或帳號設定',
+    manual: '🔍 手動檢查連線狀態...', netOk: '✅ 伺服器網路連線正常', checkDone: '檢查完成，{s}', checkNo: '檢查完成，尚未連線至目標伺服器',
+    pingFail: '檢查失敗：無法 ping 到伺服器 {h}', errTitle: '網路連線錯誤',
+    errBody: '❌ 請確保你所在的網路下可以連上 Server\n\n無法連線到以下伺服器：\n{list}',
+    autoOn: '🔧 開機自動連線 已啟用', autoOff: '🔧 開機自動連線 已停用',
+  },
+  en: {
+    frame: 'Server connection tool', title: '🔗 Server connection tool',
+    scenario: 'Demo scenario:', normal: 'All servers up', offline: 'fs-demo-02 offline', reopen: 'Reopen the program',
+    settings: '⚙️ Settings', autostart: 'Connect at Windows startup', launch: 'Connect when the program opens', autoclose: 'Close after a successful startup connection',
+    statusMsg: '📋 Status messages:', connect: '🚀 Connect', check: '🔍 Check status', version: 'Version: v{v}',
+    notYet: 'No connection yet', notConnected: '🔸 Not connected', connecting: '🔄 Connecting', connected: 'Connected:', failed: '❌ Connection failed', unreachableStatus: '❌ Server unreachable',
+    startNo: 'Startup check: not connected to the target servers', startYes: 'Startup check: {s}',
+    hostStart: '[{h}] 🔐 Connecting', hostOk: '[{h}] ✅ Connected, {h} is accessible', hostFail: '[{h}] ❌ Failed: cannot reach the host',
+    done: 'Finished. {s}', fail: 'Connection failed. Check the network or account settings',
+    manual: '🔍 Checking connection status...', netOk: '✅ Server network is reachable', checkDone: 'Check finished. {s}', checkNo: 'Check finished. Not connected to the target servers',
+    pingFail: 'Check failed: cannot ping {h}', errTitle: 'Network error',
+    errBody: '❌ Make sure your network can reach the Server\n\nThese servers cannot be reached:\n{list}',
+    autoOn: '🔧 Startup connection enabled', autoOff: '🔧 Startup connection disabled',
+  },
+}[lang];
+---
+<DemoFrame name="connect" title={text.frame} lang={lang} t={text} bare>
+  <div class="demo-ctl">
+    <label>{text.scenario} <select data-q="scenario"><option value="normal">{text.normal}</option><option value="offline">{text.offline}</option></select></label>
+    <button type="button" data-q="reopen">{text.reopen}</button>
+  </div>
+  <div class="tk-desk">
+    <div class="win-frame cn-win">
+      <div class="win-title"><span>{text.title}</span><span class="win-caps"><i>—</i><i>☐</i><i>✕</i></span></div>
+      <div class="tkw cn">
+        <fieldset class="tk-lf">
+          <legend>{text.settings}</legend>
+          <label class="tk-check"><input type="checkbox" data-opt="autostart" checked /> {text.autostart}</label>
+          <label class="tk-check"><input type="checkbox" data-opt="launch" /> {text.launch}</label>
+          <label class="tk-check"><input type="checkbox" data-opt="autoclose" checked /> {text.autoclose}</label>
+        </fieldset>
+        <p class="cn-lbl">{text.statusMsg}</p>
+        <div class="tk-text cn-log" data-q="log" aria-live="polite"></div>
+        <p class="cn-status" data-q="status">{text.notYet}</p>
+        <div class="cn-btns">
+          <button class="tk-btn" type="button" data-q="connect">{text.connect}</button>
+          <button class="tk-btn" type="button" data-q="check">{text.check}</button>
+        </div>
+        <div class="cn-info"><span>Developed by RexPeng</span><span data-q="ver"></span></div>
+      </div>
+    </div>
+  </div>
+</DemoFrame>
+
+<style is:global>
+  .cn-win { max-width: 470px; }
+  .cn { display: flex; flex-direction: column; min-height: 360px; padding: 10px 10px 5px; }
+  .cn .tk-lf { display: grid; justify-items: start; padding: 2px 5px 5px; }
+  .cn-lbl { margin-top: 10px !important; }
+  .cn-log { flex: 1 1 auto; min-height: 120px; max-height: 220px; margin: 5px 0; background: #f4f4f4; border: 1px solid #000; }
+  .cn-status { text-align: center; color: blue; white-space: pre-line; margin-top: 5px !important; }
+  .cn-btns { display: flex; justify-content: center; gap: 10px; padding: 10px 0; }
+  .cn-info { display: flex; justify-content: space-between; gap: 8px; }
+</style>
+
+<script>
+  import { demoRoot, $, $$, fill, sleep, winDialog } from './util';
+
+  const d = demoRoot<any>('connect');
+  if (d) {
+    const { el, t } = d;
+    const q = <E extends Element = HTMLElement>(k: string) => $<E>(el, `[data-q="${k}"]`);
+    const win = $(el, '.cn');
+    const log = q('log');
+    const hosts = ['fs-demo-01', 'fs-demo-02'];
+    const connected = new Set<string>();
+    let animating = false;
+    const now = new Date();
+    q('ver').textContent = fill(t.version, { v: `${now.getFullYear()}.${String(now.getMonth() + 1).padStart(2, '0')}.${String(now.getDate()).padStart(2, '0')}` });
+
+    const append = (m: string) => { log.textContent += `${m}\n`; log.scrollTop = log.scrollHeight; };
+    const setStatus = (s: string) => { q('status').textContent = s; };
+    const offline = () => (q<HTMLSelectElement>('scenario').value === 'offline' ? ['fs-demo-02'] : []);
+    const opt = (k: string) => $<HTMLInputElement>(el, `[data-opt="${k}"]`).checked;
+    const summary = () => (connected.size ? `${t.connected}\n${[...connected].join('\n')}` : '');
+    // 連線進行中連同視窗外的示範控制項一起停用，避免重複觸發。
+    const busy = (on: boolean) => [...$$<HTMLButtonElement>(win, 'button'), q<HTMLButtonElement>('reopen'), q<HTMLSelectElement>('scenario')].forEach((b) => (b.disabled = on));
+
+    const initialCheck = () => {
+      if (connected.size) { setStatus(`✅ ${summary()}`); append(fill(t.startYes, { s: summary() })); return true; }
+      setStatus(t.notConnected);
+      append(t.startNo);
+      return false;
+    };
+
+    const authenticate = async () => {
+      if (animating) return;
+      busy(true);
+      animating = true;
+      let i = 0;
+      (async () => { while (animating) { setStatus(`${t.connecting}${['.', '..', '...'][i++ % 3]}`); await sleep(500); } })();
+      for (const h of hosts) {
+        if (connected.has(h)) { append(fill(t.hostOk, { h })); continue; }
+        await sleep(400);
+        if (offline().includes(h)) { append(fill(t.hostFail, { h })); continue; }
+        append(fill(t.hostStart, { h }));
+        await sleep(700);
+        connected.add(h);
+        append(fill(t.hostOk, { h }));
+      }
+      await sleep(150);
+      animating = false;
+      await sleep(10);
+      if (connected.size) { setStatus(`✅ ${summary()}`); append(fill(t.done, { s: summary() })); }
+      else { setStatus(t.failed); append(t.fail); }
+      busy(false);
+    };
+
+    const check = () => {
+      append(t.manual);
+      const down = offline();
+      if (down.length) {
+        setStatus(t.unreachableStatus);
+        append(fill(t.pingFail, { h: down.join(', ') }));
+        down.forEach((h) => connected.delete(h));
+        winDialog(win, { title: t.errTitle, kind: 'error', body: fill(t.errBody, { list: down.map((h) => `  • ${h}`).join('\n') }) });
+        return;
+      }
+      append(t.netOk);
+      if (connected.size) { setStatus(`✅ ${summary()}`); append(fill(t.checkDone, { s: summary() })); }
+      else { setStatus(t.notConnected); append(t.checkNo); }
+    };
+
+    const open = async () => {
+      if (animating) return;
+      log.textContent = '';
+      setStatus(t.notYet);
+      await sleep(100);
+      if (!initialCheck() && opt('launch')) { await sleep(1000); await authenticate(); }
+    };
+
+    q('connect').addEventListener('click', authenticate);
+    q('check').addEventListener('click', check);
+    $<HTMLInputElement>(el, '[data-opt="autostart"]').addEventListener('change', (e) => append((e.target as HTMLInputElement).checked ? t.autoOn : t.autoOff));
+    q('reopen').addEventListener('click', open);
+    q('scenario').addEventListener('change', () => { if (animating) return; connected.clear(); open(); });
+    open();
+  }
+</script>

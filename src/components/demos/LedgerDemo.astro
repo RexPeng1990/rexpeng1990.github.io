@@ -1,0 +1,435 @@
+---
+// TradeLedger 介面重建：版面、文字與配色照原專案的 index.html / styles.css，
+// 原本向本機 API 讀寫資料的部分換成頁面內的固定假資料，不連任何後端。
+import DemoFrame from './DemoFrame.astro';
+import type { Lang } from '../../data/site';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+
+const text = {
+  zh: {
+    window: 'TradeLedger — 我的持股紀錄',
+    brandEyebrow: 'Portfolio Journal', brand: '我的投資帳本', navLabel: '主要功能',
+    nav: { overview: '總覽', holdings: '我的持股', transactions: '交易流水', 'new-trade': '新增紀錄', journal: '交易日誌', charts: '技術線型', llm: 'LLM 分析' },
+    viewTitles: {
+      overview: ['總覽', '帳戶總覽'], holdings: ['我的持股', '持股明細'], transactions: ['交易流水', '交易流水'],
+      'new-trade': ['新增紀錄', '新增一筆交易'], journal: ['交易日誌', '交易日誌'], charts: ['技術線型', '技術線型'], llm: ['LLM 分析', 'LLM 分析'],
+    },
+    export: '匯出', import: '匯入', clear: '清空',
+    metrics: { total: '帳戶總值', market: '持股市值', cash: '現金 / 購買力', cost: '投入成本', unreal: '未實現損益', real: '已實現損益' },
+    noSnapshot: '尚無帳戶快照',
+    top5: '市值前五持股', seeAll: '查看全部', holdingsTitle: '我的持股', tradesTitle: '交易流水', sample: '加入範例',
+    cols: { ticker: '代號', name: '名稱', qty: '股數', avg: '平均成本', last: '最新價', cost: '成本', mv: '市值', pnl: '損益', ret: '報酬率',
+      date: '日期', account: '帳戶', market: '市場', type: '動作', price: '成交價', fee: '費用', ccy: '幣別', fx: '匯率', cur: '目前價格', note: '備註' },
+    form: { title: '新增一筆紀錄', date: '日期', account: '帳戶', accountPh: '例：範例券商 A', market: '市場', ticker: '代號', tickerPh: '例：DEMO1、DEMOETF',
+      name: '名稱', namePh: '例：示範股 A、示範美股 ETF', type: '動作', qty: '股數', price: '成交價', fee: '手續費/稅', ccy: '幣別', fx: '匯率',
+      cur: '目前價格', curPh: '可稍後補', note: '備註', notePh: '例：定期定額、波段、股息入帳', reset: '重填', submit: '新增紀錄' },
+    markets: { TW: '台股', US: '美股', HK: '港股', Other: '其他' },
+    types: { buy: '買進', sell: '賣出', dividend: '股息' },
+    notEnabled: '尚未啟用', emptyTrades: '還沒有紀錄。', emptyHoldings: '目前沒有可彙總的持股。', del: '刪除',
+    confirmClear: '確定要清空所有紀錄嗎？建議先匯出備份。', confirmImport: '匯入會取代目前資料庫中的交易紀錄，確定繼續嗎？',
+    importFail: '匯入失敗：', importShape: '檔案內容必須是交易陣列',
+  },
+  en: {
+    window: 'TradeLedger — my holdings',
+    brandEyebrow: 'Portfolio Journal', brand: 'My investment ledger', navLabel: 'Main sections',
+    nav: { overview: 'Overview', holdings: 'Holdings', transactions: 'Transactions', 'new-trade': 'New record', journal: 'Journal', charts: 'Charts', llm: 'LLM analysis' },
+    viewTitles: {
+      overview: ['Overview', 'Account overview'], holdings: ['Holdings', 'Holding details'], transactions: ['Transactions', 'Transaction log'],
+      'new-trade': ['New record', 'Add a trade'], journal: ['Journal', 'Trade journal'], charts: ['Charts', 'Technical charts'], llm: ['LLM analysis', 'LLM analysis'],
+    },
+    export: 'Export', import: 'Import', clear: 'Clear',
+    metrics: { total: 'Account total', market: 'Holdings value', cash: 'Cash / buying power', cost: 'Cost basis', unreal: 'Unrealized P&L', real: 'Realized P&L' },
+    noSnapshot: 'No account snapshot yet',
+    top5: 'Top five holdings by value', seeAll: 'See all', holdingsTitle: 'Holdings', tradesTitle: 'Transactions', sample: 'Add samples',
+    cols: { ticker: 'Ticker', name: 'Name', qty: 'Shares', avg: 'Avg cost', last: 'Last', cost: 'Cost', mv: 'Value', pnl: 'P&L', ret: 'Return',
+      date: 'Date', account: 'Account', market: 'Market', type: 'Action', price: 'Price', fee: 'Fee', ccy: 'Ccy', fx: 'FX', cur: 'Current', note: 'Note' },
+    form: { title: 'Add a record', date: 'Date', account: 'Account', accountPh: 'e.g. Demo Broker A', market: 'Market', ticker: 'Ticker', tickerPh: 'e.g. DEMO1, DEMOETF',
+      name: 'Name', namePh: 'e.g. Demo Stock A, Demo US ETF', type: 'Action', qty: 'Shares', price: 'Price', fee: 'Fee / tax', ccy: 'Currency', fx: 'FX rate',
+      cur: 'Current price', curPh: 'Can be filled in later', note: 'Note', notePh: 'e.g. monthly plan, swing trade, dividend', reset: 'Reset', submit: 'Add record' },
+    markets: { TW: 'Taiwan', US: 'US', HK: 'Hong Kong', Other: 'Other' },
+    types: { buy: 'Buy', sell: 'Sell', dividend: 'Dividend' },
+    notEnabled: 'Not enabled yet', emptyTrades: 'No records yet.', emptyHoldings: 'No holdings to summarize.', del: 'Delete',
+    confirmClear: 'Clear every record? Exporting a backup first is recommended.', confirmImport: 'Importing replaces the trades in the database. Continue?',
+    importFail: 'Import failed: ', importShape: 'The file must contain an array of trades',
+  },
+}[lang];
+const c = text.cols;
+const f = text.form;
+const views = ['overview', 'holdings', 'transactions', 'new-trade', 'journal', 'charts', 'llm'] as const;
+---
+<DemoFrame name="ledger" title={text.window} lang={lang} t={text} bare>
+  <div class="tl">
+    <div class="app-shell">
+      <aside class="sidebar">
+        <div class="brand-block">
+          <p class="eyebrow">{text.brandEyebrow}</p>
+          <p class="tl-brand">{text.brand}</p>
+        </div>
+        <nav class="nav-menu" aria-label={text.navLabel}>
+          {views.map((v, i) => <button class={i === 0 ? 'nav-item active' : 'nav-item'} type="button" data-view={v}>{text.nav[v]}</button>)}
+        </nav>
+      </aside>
+
+      <div class="app-main">
+        <header class="topbar">
+          <div>
+            <p class="eyebrow" data-q="label">{text.viewTitles.overview[0]}</p>
+            <p class="tl-title" data-q="title">{text.viewTitles.overview[1]}</p>
+          </div>
+          <div class="actions">
+            <button class="ghost" type="button" data-q="export">{text.export}</button>
+            <label class="ghost file-button">{text.import}<input class="tl-file" type="file" accept="application/json" data-q="import" /></label>
+            <button class="danger" type="button" data-q="clear">{text.clear}</button>
+          </div>
+        </header>
+
+        <section class="view-panel active" data-view-panel="overview">
+          <section class="summary-grid">
+            <article class="metric hero-metric"><span>{text.metrics.total}</span><strong data-m="total">0</strong><small data-m="snap">{text.noSnapshot}</small></article>
+            <article class="metric"><span>{text.metrics.market}</span><strong data-m="market">0</strong></article>
+            <article class="metric"><span>{text.metrics.cash}</span><strong data-m="cash">0</strong></article>
+            <article class="metric"><span>{text.metrics.cost}</span><strong data-m="cost">0</strong></article>
+            <article class="metric"><span>{text.metrics.unreal}</span><strong data-m="unreal">0</strong></article>
+            <article class="metric"><span>{text.metrics.real}</span><strong data-m="real">0</strong></article>
+          </section>
+          <section class="panel">
+            <div class="section-heading row-heading">
+              <div><h3>{text.top5}</h3></div>
+              <button class="ghost nav-shortcut" type="button" data-target-view="holdings">{text.seeAll}</button>
+            </div>
+            <div class="table-wrap">
+              <table class="compact-table">
+                <thead><tr><th>{c.ticker}</th><th>{c.qty}</th><th>{c.avg}</th><th>{c.last}</th><th>{c.mv}</th><th>{c.pnl}</th><th>{c.ret}</th></tr></thead>
+                <tbody data-q="top"></tbody>
+              </table>
+            </div>
+          </section>
+        </section>
+
+        <section class="view-panel" data-view-panel="holdings">
+          <section class="panel">
+            <div class="section-heading"><h3>{text.holdingsTitle}</h3></div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>{c.ticker}</th><th>{c.name}</th><th>{c.qty}</th><th>{c.avg}</th><th>{c.last}</th><th>{c.cost}</th><th>{c.mv}</th><th>{c.pnl}</th><th>{c.ret}</th></tr></thead>
+                <tbody data-q="holdings"></tbody>
+              </table>
+            </div>
+          </section>
+        </section>
+
+        <section class="view-panel" data-view-panel="transactions">
+          <section class="panel">
+            <div class="section-heading row-heading">
+              <div><h3>{text.tradesTitle}</h3></div>
+              <button class="ghost" type="button" data-q="sample">{text.sample}</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>{c.date}</th><th>{c.account}</th><th>{c.market}</th><th>{c.ticker}</th><th>{c.name}</th><th>{c.type}</th><th>{c.qty}</th><th>{c.price}</th><th>{c.fee}</th><th>{c.ccy}</th><th>{c.fx}</th><th>{c.cur}</th><th>{c.note}</th><th></th></tr></thead>
+                <tbody data-q="trades"></tbody>
+              </table>
+            </div>
+          </section>
+        </section>
+
+        <section class="view-panel" data-view-panel="new-trade">
+          <form class="panel trade-form-panel" data-q="form">
+            <div class="section-heading"><h3>{f.title}</h3></div>
+            <div class="form-grid">
+              <label>{f.date}<input name="date" type="date" required /></label>
+              <label>{f.account}<input name="account" type="text" placeholder={f.accountPh} /></label>
+              <label>{f.market}<select name="market">{Object.entries(text.markets).map(([v, l]) => <option value={v}>{l}</option>)}</select></label>
+              <label>{f.ticker}<input name="ticker" type="text" placeholder={f.tickerPh} required /></label>
+              <label>{f.name}<input name="name" type="text" placeholder={f.namePh} /></label>
+              <label>{f.type}<select name="type">{Object.entries(text.types).map(([v, l]) => <option value={v}>{l}</option>)}</select></label>
+              <label>{f.qty}<input name="quantity" type="number" min="0" step="0.000001" placeholder="0" required /></label>
+              <label>{f.price}<input name="price" type="number" min="0" step="0.000001" placeholder="0" required /></label>
+              <label>{f.fee}<input name="fee" type="number" min="0" step="0.01" placeholder="0" /></label>
+              <label>{f.ccy}<select name="currency"><option value="TWD">TWD</option><option value="USD">USD</option><option value="HKD">HKD</option></select></label>
+              <label>{f.fx}<input name="fxRate" type="number" min="0" step="0.0001" value="1" /></label>
+              <label>{f.cur}<input name="currentPrice" type="number" min="0" step="0.000001" placeholder={f.curPh} /></label>
+            </div>
+            <label class="full">{f.note}<textarea name="note" rows="3" placeholder={f.notePh}></textarea></label>
+            <div class="form-actions">
+              <button type="reset" class="ghost">{f.reset}</button>
+              <button type="submit">{f.submit}</button>
+            </div>
+          </form>
+        </section>
+
+        {(['journal', 'charts', 'llm'] as const).map((v) => (
+          <section class="view-panel" data-view-panel={v}>
+            <section class="panel placeholder-panel"><h3>{text.viewTitles[v][1]}</h3><p>{text.notEnabled}</p></section>
+          </section>
+        ))}
+      </div>
+    </div>
+  </div>
+</DemoFrame>
+
+<style is:global>
+  /* 照 TradeLedger 原本的 styles.css，全部加上 .tl 前綴；斷點改成依展示視窗寬度的 container query。 */
+  .tl {
+    --bg: #f5f7f6; --surface: #ffffff; --surface-2: #edf3f0; --surface-3: #f8faf9; --ink: #101816; --muted: #62706a;
+    --line: #d8e0dc; --accent: #146b5d; --accent-strong: #0d5146; --danger: #b83f3f; --gain: #08734b; --loss: #b13a47;
+    --sidebar: #11211d; --sidebar-muted: #9eb5ae; --shadow: 0 16px 42px rgba(19, 31, 27, 0.08);
+    container: tl / inline-size;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: Inter, "Noto Sans TC", "Microsoft JhengHei", system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-size: 16px;
+    line-height: normal;
+  }
+  .tl *, .tl *::before, .tl *::after { box-sizing: border-box; }
+  .tl button, .tl input, .tl select, .tl textarea { font: inherit; }
+  .tl button, .tl .file-button {
+    align-items: center; border: 0; border-radius: 7px; cursor: pointer; display: inline-flex; font-weight: 750;
+    justify-content: center; min-height: 40px; padding: 0 14px; transition: background 160ms ease, color 160ms ease;
+  }
+  .tl button[type="submit"] { background: var(--accent); color: white; }
+  .tl button[type="submit"]:hover { background: var(--accent-strong); }
+  .tl .ghost { background: var(--surface-2); color: var(--ink); }
+  .tl .ghost:hover { background: #dde8e3; }
+  .tl .danger { background: #fde9e8; color: var(--danger); }
+  .tl .danger:hover { background: #f9d4d1; }
+  .tl h3, .tl p { margin: 0; }
+  .tl .tl-brand { color: white; font-size: 1.34rem; line-height: 1.16; font-weight: 700; }
+  .tl .tl-title { font-size: clamp(1.55rem, 2.2vw, 2.25rem); line-height: 1.08; font-weight: 700; }
+  .tl h3 { font-size: 1.02rem; }
+  .tl .app-shell { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 640px; }
+  .tl .sidebar { background: var(--sidebar); color: white; display: grid; grid-template-rows: auto 1fr; padding: 26px 18px; }
+  .tl .brand-block { display: grid; gap: 7px; padding: 0 6px 24px; }
+  .tl .eyebrow { color: var(--accent); font-size: 0.76rem; font-weight: 850; text-transform: uppercase; }
+  .tl .sidebar .eyebrow { color: #86d2bf; }
+  .tl .nav-menu { display: grid; gap: 6px; align-content: start; }
+  .tl .nav-item { background: transparent; color: var(--sidebar-muted); justify-content: flex-start; min-height: 42px; padding: 0 12px; text-align: left; width: 100%; }
+  .tl .nav-item:hover, .tl .nav-item.active { background: rgba(255, 255, 255, 0.1); color: white; }
+  .tl .app-main { display: grid; align-content: start; gap: 18px; min-width: 0; padding: 26px clamp(18px, 3vw, 40px) 38px; }
+  .tl .topbar { align-items: center; display: flex; gap: 18px; justify-content: space-between; }
+  .tl .topbar .eyebrow { margin-bottom: 6px; }
+  .tl .actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; }
+  .tl .tl-file { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+  .tl .file-button { position: relative; }
+  .tl .file-button:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .tl .view-panel { display: none; gap: 18px; }
+  .tl .view-panel.active { display: grid; }
+  .tl .summary-grid { display: grid; gap: 12px; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .tl .metric { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; box-shadow: var(--shadow); min-height: 112px; padding: 17px; }
+  .tl .hero-metric { grid-column: span 2; }
+  .tl .metric span { color: var(--muted); display: block; font-size: 0.84rem; margin-bottom: 11px; }
+  .tl .metric strong { display: block; font-size: clamp(1.32rem, 2.1vw, 2rem); line-height: 1.1; overflow-wrap: anywhere; }
+  .tl .metric small { color: var(--muted); display: block; font-size: 0.76rem; margin-top: 8px; }
+  .tl .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; box-shadow: var(--shadow); padding: 18px; min-width: 0; }
+  .tl .section-heading { display: grid; gap: 6px; margin-bottom: 16px; }
+  .tl .row-heading { align-items: center; display: flex; gap: 14px; justify-content: space-between; margin-bottom: 14px; }
+  .tl .trade-form-panel { max-width: 980px; }
+  .tl .form-grid { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tl label { color: #34433d; display: grid; font-size: 0.84rem; font-weight: 750; gap: 7px; }
+  .tl .file-button { color: var(--ink); font-size: 1rem; display: inline-flex; }
+  .tl input, .tl select, .tl textarea {
+    background: #fbfcfb; border: 1px solid var(--line); border-radius: 7px; color: var(--ink); min-height: 42px; padding: 9px 10px; width: 100%;
+  }
+  .tl textarea { min-height: 96px; resize: vertical; }
+  .tl input:focus, .tl select:focus, .tl textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(20, 107, 93, 0.13); outline: 0; }
+  .tl .full { margin-top: 12px; }
+  .tl .form-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 16px; }
+  .tl .table-wrap { overflow-x: auto; }
+  .tl table { border-collapse: collapse; font-size: 0.88rem; min-width: 820px; width: 100%; }
+  .tl .compact-table { min-width: 680px; }
+  .tl th, .tl td { border-bottom: 1px solid var(--line); padding: 11px 10px; text-align: right; white-space: nowrap; }
+  .tl th { background: var(--surface-3); color: #465852; font-size: 0.78rem; font-weight: 850; }
+  .tl td:first-child, .tl th:first-child, .tl td:nth-child(2), .tl th:nth-child(2), .tl td:nth-child(4), .tl th:nth-child(4),
+  .tl td:nth-child(5), .tl th:nth-child(5), .tl td:nth-child(13), .tl th:nth-child(13) { text-align: left; }
+  .tl .empty { color: var(--muted); height: 88px; text-align: center !important; }
+  .tl .pill { border-radius: 999px; display: inline-flex; font-size: 0.76rem; font-weight: 850; justify-content: center; min-width: 48px; padding: 4px 8px; }
+  .tl .pill.buy { background: #e1f1ec; color: var(--gain); }
+  .tl .pill.sell { background: #fbe6e8; color: var(--loss); }
+  .tl .pill.dividend { background: #e9edf7; color: #38527d; }
+  .tl .gain { color: var(--gain); font-weight: 850; }
+  .tl .loss { color: var(--loss); font-weight: 850; }
+  .tl .icon-button { background: transparent; color: var(--danger); min-height: 32px; padding: 0 8px; }
+  .tl .placeholder-panel { align-content: start; min-height: 260px; }
+  .tl .placeholder-panel p { color: var(--muted); margin-top: 8px; }
+
+  @container tl (max-width: 1180px) {
+    .tl .summary-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  @container tl (max-width: 860px) {
+    .tl .app-shell { grid-template-columns: 1fr; }
+    .tl .sidebar { padding: 16px; }
+    .tl .brand-block { padding: 0 0 12px; }
+    .tl .nav-menu { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; }
+    .tl .nav-item { flex: 0 0 auto; justify-content: center; width: auto; }
+    .tl .app-main { padding: 18px 16px 32px; }
+    .tl .topbar { align-items: flex-start; flex-direction: column; }
+    .tl .actions { justify-content: stretch; width: 100%; }
+    .tl .actions > * { flex: 1; }
+    .tl .summary-grid { grid-template-columns: 1fr 1fr; }
+    .tl .hero-metric { grid-column: span 2; }
+  }
+  @container tl (max-width: 620px) {
+    .tl .summary-grid, .tl .form-grid { grid-template-columns: 1fr; }
+    .tl .hero-metric { grid-column: span 1; }
+    .tl .row-heading { align-items: stretch; flex-direction: column; }
+  }
+</style>
+
+<script>
+  import { demoRoot, $, $$, esc } from './util';
+
+  const d = demoRoot<any>('ledger');
+  if (d) {
+    const { el, t, lang } = d;
+    const q = <E extends Element = HTMLElement>(k: string) => $<E>(el, `[data-q="${k}"]`);
+    const locale = lang === 'zh' ? 'zh-TW' : 'en-US';
+    const zh = lang === 'zh';
+    type Trade = { id: string; date: string; account: string; market: string; ticker: string; name: string; type: 'buy' | 'sell' | 'dividend'; quantity: number; price: number; fee: number; currency: string; fxRate: number; currentPrice: number; note: string };
+
+    // 固定的示範資料：帳戶是虛構的「範例券商」，價格與股數都是假的。
+    const broker = zh ? '範例券商' : 'Sample Broker';
+    let n = 0;
+    const mk = (x: Omit<Trade, 'id' | 'account'>): Trade => ({ id: `demo-${++n}`, account: broker, ...x });
+    // 股票一律用虛構的示範代號，避免被當成真實持股或選股建議。
+    const twA = zh ? '示範股 A' : 'Sample stock A', twEtf = zh ? '示範 ETF B' : 'Sample ETF B', usEtf = zh ? '示範美股 ETF' : 'Sample US ETF', usC = zh ? '示範美股 C' : 'Sample US stock C';
+    const seed = (): Trade[] => [
+      mk({ date: '2026-01-05', market: 'US', ticker: 'DEMOETF', name: usEtf, type: 'buy', quantity: 3, price: 435, fee: 1, currency: 'USD', fxRate: 31.2, currentPrice: 468, note: zh ? '定期投入' : 'Regular investment' }),
+      mk({ date: '2026-02-12', market: 'TW', ticker: 'DEMO1', name: twA, type: 'buy', quantity: 1000, price: 620, fee: 930, currency: 'TWD', fxRate: 1, currentPrice: 710, note: zh ? '示範紀錄' : 'Sample record' }),
+      mk({ date: '2026-03-03', market: 'TW', ticker: 'DEMO2', name: twEtf, type: 'buy', quantity: 2000, price: 150, fee: 428, currency: 'TWD', fxRate: 1, currentPrice: 162, note: zh ? '定期定額' : 'Monthly plan' }),
+      mk({ date: '2026-04-18', market: 'US', ticker: 'DEMOC', name: usC, type: 'buy', quantity: 10, price: 182, fee: 1, currency: 'USD', fxRate: 31.8, currentPrice: 196, note: zh ? '示範紀錄' : 'Sample record' }),
+      mk({ date: '2026-07-15', market: 'TW', ticker: 'DEMO1', name: twA, type: 'dividend', quantity: 1000, price: 4.5, fee: 0, currency: 'TWD', fxRate: 1, currentPrice: 710, note: zh ? '股息入帳' : 'Dividend received' }),
+      mk({ date: '2026-09-22', market: 'US', ticker: 'DEMOC', name: usC, type: 'sell', quantity: 4, price: 205, fee: 1, currency: 'USD', fxRate: 32.1, currentPrice: 196, note: zh ? '示範紀錄' : 'Sample record' }),
+      mk({ date: '2026-10-08', market: 'US', ticker: 'DEMOETF', name: usEtf, type: 'buy', quantity: 2, price: 452, fee: 1, currency: 'USD', fxRate: 32, currentPrice: 468, note: zh ? '定期投入' : 'Regular investment' }),
+    ];
+    const samples = (): Trade[] => [
+      mk({ date: '2026-01-05', market: 'US', ticker: 'DEMOETF', name: usEtf, type: 'buy', quantity: 3, price: 435, fee: 1, currency: 'USD', fxRate: 31.2, currentPrice: 468, note: zh ? '定期投入' : 'Regular investment' }),
+      mk({ date: '2026-02-12', market: 'TW', ticker: 'DEMO1', name: twA, type: 'buy', quantity: 1000, price: 620, fee: 930, currency: 'TWD', fxRate: 1, currentPrice: 710, note: zh ? '示範紀錄' : 'Sample record' }),
+    ];
+    const snapshot = { account: broker, snapshotDate: '2026-11-28', buyingPower: 85000 };
+    let trades = seed();
+
+    const money = (v: number) => Math.round(v).toLocaleString(locale);
+    const signed = (v: number) => `${v > 0 ? '+' : ''}${money(v)}`;
+    const num = (v: number) => Number(v).toLocaleString(locale, { maximumFractionDigits: 6 });
+    const pct = (v: number) => v.toLocaleString(locale, { maximumFractionDigits: 2, minimumFractionDigits: 2, style: 'percent' });
+    const tone = (v: number) => (v >= 0 ? 'gain' : 'loss');
+
+    const portfolio = () => {
+      const map = new Map<string, any>();
+      let realized = 0;
+      for (const tr of [...trades].sort((a, b) => a.date.localeCompare(b.date))) {
+        const key = `${tr.currency}:${tr.ticker}`;
+        const h = map.get(key) ?? { ticker: tr.ticker, name: tr.name, quantity: 0, cost: 0, currentPrice: 0, fxRate: tr.fxRate || 1 };
+        if (tr.name) h.name = tr.name;
+        if (tr.currentPrice > 0) h.currentPrice = tr.currentPrice;
+        if (tr.fxRate > 0) h.fxRate = tr.fxRate;
+        const gross = tr.quantity * tr.price * tr.fxRate;
+        const fee = tr.fee * tr.fxRate;
+        if (tr.type === 'buy') { h.quantity += tr.quantity; h.cost += gross + fee; }
+        if (tr.type === 'sell') {
+          const avg = h.quantity > 0 ? h.cost / h.quantity : 0;
+          realized += gross - fee - avg * tr.quantity;
+          h.quantity -= tr.quantity; h.cost -= avg * tr.quantity;
+          if (h.quantity <= 1e-7) { h.quantity = 0; h.cost = 0; }
+        }
+        if (tr.type === 'dividend') realized += gross - fee;
+        map.set(key, h);
+      }
+      const holdings = [...map.values()].filter((h) => h.quantity > 0).map((h) => {
+        const mv = h.quantity * h.currentPrice * h.fxRate;
+        return { ...h, avg: h.cost / h.quantity, mv, pnl: mv - h.cost, ret: h.cost > 0 ? (mv - h.cost) / h.cost : 0 };
+      }).sort((a, b) => b.mv - a.mv);
+      const cost = holdings.reduce((s, h) => s + h.cost, 0);
+      const mv = holdings.reduce((s, h) => s + h.mv, 0);
+      return { holdings, cost, mv, realized };
+    };
+
+    const setM = (k: string, v: string, cls = '') => { const m = $(el, `[data-m="${k}"]`); m.textContent = v; m.className = cls; };
+    const render = () => {
+      const p = portfolio();
+      const has = trades.length > 0;
+      const cash = has ? snapshot.buyingPower : 0;
+      setM('total', money(p.mv + cash));
+      setM('market', money(p.mv));
+      setM('cash', money(cash));
+      setM('cost', money(p.cost));
+      setM('unreal', signed(p.mv - p.cost), tone(p.mv - p.cost));
+      setM('real', signed(p.realized), tone(p.realized));
+      setM('snap', has ? `${snapshot.account} · ${snapshot.snapshotDate}` : t.noSnapshot);
+
+      const row = (h: any, compact: boolean) => compact
+        ? `<tr><td>${esc(h.ticker)}</td><td>${num(h.quantity)}</td><td>${money(h.avg)}</td><td>${money(h.currentPrice * h.fxRate)}</td><td>${money(h.mv)}</td><td class="${tone(h.pnl)}">${signed(h.pnl)}</td><td class="${tone(h.ret)}">${pct(h.ret)}</td></tr>`
+        : `<tr><td>${esc(h.ticker)}</td><td>${esc(h.name || '-')}</td><td>${num(h.quantity)}</td><td>${money(h.avg)}</td><td>${money(h.currentPrice * h.fxRate)}</td><td>${money(h.cost)}</td><td>${money(h.mv)}</td><td class="${tone(h.pnl)}">${signed(h.pnl)}</td><td class="${tone(h.ret)}">${pct(h.ret)}</td></tr>`;
+      const empty = (cols: number, msg: string) => `<tr><td colspan="${cols}" class="empty">${esc(msg)}</td></tr>`;
+      q('top').innerHTML = p.holdings.length ? p.holdings.slice(0, 5).map((h) => row(h, true)).join('') : empty(7, t.emptyHoldings);
+      q('holdings').innerHTML = p.holdings.length ? p.holdings.map((h) => row(h, false)).join('') : empty(9, t.emptyHoldings);
+      q('trades').innerHTML = has
+        ? [...trades].sort((a, b) => b.date.localeCompare(a.date)).map((tr) => `<tr><td>${esc(tr.date)}</td><td>${esc(tr.account || '-')}</td><td>${esc(tr.market)}</td><td>${esc(tr.ticker)}</td><td>${esc(tr.name || '-')}</td><td><span class="pill ${tr.type}">${t.types[tr.type]}</span></td><td>${num(tr.quantity)}</td><td>${num(tr.price)}</td><td>${num(tr.fee)}</td><td>${esc(tr.currency)}</td><td>${num(tr.fxRate)}</td><td>${tr.currentPrice ? num(tr.currentPrice) : '-'}</td><td>${esc(tr.note || '-')}</td><td><button class="icon-button" type="button" data-delete="${esc(tr.id)}">${t.del}</button></td></tr>`).join('')
+        : empty(14, t.emptyTrades);
+    };
+
+    const setView = (view: string) => {
+      const next = t.viewTitles[view] ? view : 'overview';
+      $$(el, '[data-view]').forEach((b) => b.classList.toggle('active', b.dataset.view === next));
+      $$(el, '[data-view-panel]').forEach((p) => p.classList.toggle('active', p.dataset.viewPanel === next));
+      q('label').textContent = t.viewTitles[next][0];
+      q('title').textContent = t.viewTitles[next][1];
+    };
+    $$(el, '[data-view]').forEach((b) => b.addEventListener('click', () => setView(b.dataset.view!)));
+    $$(el, '[data-target-view]').forEach((b) => b.addEventListener('click', () => setView(b.dataset.targetView!)));
+
+    q('trades').addEventListener('click', (e) => {
+      const id = (e.target as HTMLElement).closest<HTMLElement>('[data-delete]')?.dataset.delete;
+      if (!id) return;
+      trades = trades.filter((x) => x.id !== id);
+      render();
+    });
+    q('sample').addEventListener('click', () => { trades = [...trades, ...samples()]; render(); });
+    q('clear').addEventListener('click', () => { if (confirm(t.confirmClear)) { trades = []; render(); } });
+    q('export').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(trades, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `portfolio-journal-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      // 立刻釋放會讓部分瀏覽器取消下載，稍後再釋放
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    });
+    const importInput = q<HTMLInputElement>('import');
+    importInput.addEventListener('change', async () => {
+      const file = importInput.files?.[0];
+      if (!file) return;
+      try {
+        const data = JSON.parse(await file.text());
+        if (!Array.isArray(data)) throw new Error(t.importShape);
+        if (!confirm(t.confirmImport)) return;
+        trades = data.map((x: any, i: number) => ({ id: `import-${i}`, date: String(x.date ?? ''), account: String(x.account ?? ''), market: String(x.market ?? 'TW'), ticker: String(x.ticker ?? '').toUpperCase(), name: String(x.name ?? ''), type: ['buy', 'sell', 'dividend'].includes(x.type) ? x.type : 'buy', quantity: +x.quantity || 0, price: +x.price || 0, fee: +x.fee || 0, currency: String(x.currency ?? 'TWD'), fxRate: +x.fxRate || 1, currentPrice: +x.currentPrice || 0, note: String(x.note ?? '') }));
+        render();
+        setView('holdings');
+      } catch (err) {
+        alert(`${t.importFail}${(err as Error).message}`);
+      } finally {
+        importInput.value = '';
+      }
+    });
+
+    const form = q<HTMLFormElement>('form');
+    const defaults = () => { (form.elements.namedItem('date') as HTMLInputElement).valueAsDate = new Date(); (form.elements.namedItem('fxRate') as HTMLInputElement).value = '1'; };
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const fd = new FormData(form);
+      const g = (k: string) => String(fd.get(k) ?? '').trim();
+      trades = [...trades, { id: `new-${Date.now()}`, date: g('date'), account: g('account'), market: g('market'), ticker: g('ticker').toUpperCase(), name: g('name'), type: g('type') as Trade['type'], quantity: +g('quantity') || 0, price: +g('price') || 0, fee: +g('fee') || 0, currency: g('currency'), fxRate: +g('fxRate') || 1, currentPrice: +g('currentPrice') || 0, note: g('note') }];
+      form.reset();
+      defaults();
+      render();
+      setView('transactions');
+    });
+    form.addEventListener('reset', () => setTimeout(defaults));
+
+    defaults();
+    render();
+  }
+</script>

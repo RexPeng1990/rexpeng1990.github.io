@@ -1,0 +1,763 @@
+---
+// Compare Tool 介面重建：視窗大小、側邊欄、懸浮選單、各頁卡片、按鈕文字與配色
+// 照原專案的介面程式。示範資料皆為虛構，比對邏輯沒有搬過來，
+// 按鈕結果都是固定的示範資料。
+import DemoFrame from './DemoFrame.astro';
+import type { Lang } from '../../data/site';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+
+const text = {
+  zh: {
+    window: 'Compare Tool v1.0',
+    nav: { compare: '比對', rename: '檔案改名', settings: '設定' },
+    sub: { spec: '規格表比對', install: '安裝需求比對', single: '單檔', batch: '批量' },
+    importLabel: '從單檔改名頁帶入檔案',
+    dev: '💻 Developed by RexPeng',
+    ok: '確定', close: '關閉', confirmRun: '確認執行',
+    titles: { error: '錯誤', info: '提示', done: '完成', success: '成功', conflict: '檔案名稱衝突' },
+    spec: {
+      fileCard: '📁 檔案選擇', modeCard: '🔀 比對模式',
+      old: '舊規格:', new: '新規格:', list: '清單:', merge: '合併:',
+      oldPh: '選擇舊版規格表檔案...', newPh: '選擇新版規格表檔案...', listPh: '選擇軟體清單檔案...', mergePh: '選擇合併資料夾...',
+      modes: { old: '新 vs 舊規格表', list: '規格表 vs 清單', merge: '規格表合併', full: '完整比對' },
+      run: '🚀 執行比對', view: '📄 查看結果', folder: '📂 開啟資料夾',
+      running: '⏳ 比對中，請稍候...', doneStatus: '✅ 比對完成',
+      needOld: '新舊規格表比對需要選擇新、舊兩份規格表檔案', needList: '規格表對清單比對需要選擇新規格表和清單檔案',
+      needMerge: '請先選擇合併資料夾', needFull: '完整比對模式需要選擇新規格表、舊規格表和清單三個檔案',
+      doneMsg: '比對完成!\n結果已儲存至: {name}', noResult: '結果檔案不存在，請先執行比對', noFolder: '比對結果資料夾不存在，請先執行一次比對',
+      needRename: '請先在檔案改名分頁中選擇一個檔案', imported: '已成功導入檔案到新規格表:\n{name}',
+      sheets: { old: '新舊比對', list: '對清單', merge: '合併' },
+      cols: { status: '狀態', name: 'Name', id: 'Item ID', oldV: '舊版本', newV: '新版本', field: '變更欄位', file: '來源檔', rows: '筆數' },
+      listStatus: { noList: '清單沒有', noSpec: '規格表沒有' },
+    },
+    install: {
+      fileCard: '📁 檔案設定', projectCard: '🎯 專案選擇', resultCard: '📊 比對結果',
+      matrix: '需求表:', sheet: '分頁:', spec: '規格表:', matrixPh: '選擇安裝需求表檔案...', specPh: '選擇規格表檔案...',
+      scanRow: '掃描行:', scan: '掃描專案', scanHint: '(輸入要掃描的行號，程式會搜尋含專案代碼的欄位)',
+      project: '專案:', projectPh: '請先掃描專案', run: '▶ 開始比對', folder: '📂 開啟資料夾',
+      cards: { match_required: '✅ 需要且有裝', match_not_required: '✅ 不需且沒裝', missing: '❌ 漏裝', extra_in: '⚠️ 多裝(列)', extra_not: '⚠️ 多裝(未列)' },
+      filter: '篩選:', filters: { all: '全部', missing: '❌ 漏裝', extra: '⚠️ 多裝', match: '✅ 符合' },
+      cols: { no: '#', name: 'Name', req: '需求表要求', has: '規格表有裝', status: '狀態' },
+      notListed: '未列',
+      found: '✅ 找到 {n} 個專案欄位', notFound: '在指定行中未找到符合專案代碼格式的欄位。\n請確認掃描行號是否正確。', badRow: '無效的行號: {v}',
+      needMatrix: '請選擇需求表檔案', needSpec: '請選擇規格表檔案', needProject: '請先掃描並選擇專案', noResult: '尚未產生比對結果',
+      running: '⏳ 比對中...', doneStatus: '✅ 比對完成：{name}',
+      doneMsg: '比對完成！專案: {p}\n\n  ✓ 需要且有裝: {a} 項\n  ✓ 不需且沒裝: {b} 項\n\n  ✗ 需要但沒裝: {c} 項\n\n  ⚠ 多裝（需求表有列）: {d} 項\n  ⚠ 多裝（需求表未列）: {e} 項',
+    },
+    single: {
+      fileCard: '📁 檔案設定', file: '選擇檔案:', filePh: '選擇要改名的檔案...', browse: '瀏覽', name: '新檔名:', namePh: '輸入新檔名...',
+      ext: '副檔名:', keepExt: '保留副檔名', info: '📝 檔案資訊', preview: '🔍 預覽結果', none: '📋 尚未選擇檔案', pickValid: '請選擇有效的檔案',
+      enterName: '請輸入檔名', run: '✅ 執行改名',
+      infoText: '📄 檔名: {name}\n📏 大小: 48.2 KB\n🕒 修改時間: 2026-12-01 09:30\n📂 位置: {dir}',
+      tracking: '✓ 目前追蹤: {name}\n完整路徑: {path}', renamed: '✅ 已改名為 {name}', conflict: '目標資料夾已有同名檔案:\n{name}',
+    },
+    batch: {
+      folderCard: '📁 資料夾設定', folder: '來源資料夾:', folderPh: '選擇來源資料夾...', browse: '瀏覽',
+      setCard: '⚙️ 批量改名設定', name: '新檔名:', namePh: '輸入新檔名...', format: '編號格式:', startNum: '起始編號:', startLetter: '起始字母:',
+      keepExt: '保留原始副檔名', run: '✅ 執行改名', count: '📊 執行次數: {n}',
+      needFolder: '請先選擇來源資料夾', needName: '請輸入新檔名',
+      previewTitle: '預覽結果 - 共 {n} 個檔案', cols: { from: '原檔名', to: '新檔名', size: '大小', time: '修改時間' },
+      mode: '模式: 編號 {f} | 檔案數量: {n} 個', done: '✅ 已完成改名，共 {n} 個檔案',
+    },
+    settings: {
+      title: '⚙️ 詳細設定', reset: '🔄 重置全部', save: '💾 儲存設定', saved: '設定已儲存', resetDone: '已重置為預設值',
+      common: '📋 規格表通用欄位', commonHint: '這些欄位名稱供所有規格表相關功能共用（比對、合併等）', columns: '欄位名稱：', columnsTip: '💡 每行一個欄位名稱，或用逗號分隔',
+      pair: '🔀 新舊規格表比對設定', key: '主鍵欄位：', keyHint: '用於識別同一筆資料的欄位', required: '必要欄位：', requiredHint: '逗號分隔，如：Name, Item ID, Version',
+      update: '更新判斷欄位：', updateHint: '這些欄位變更時視為 Updated', order: '順序判斷欄位：', orderHint: '這些欄位變更時視為順序變更',
+      list: '📑 規格表對清單比對設定', listHint: '只需設定用於比對的欄位名稱', nameCol: 'Name 欄位：', nameColHint: '規格表中的名稱欄位', idCol: '編號欄位：', idColHint: '規格表中的編號欄位',
+      inst: '📊 安裝需求比對設定', instHint: '需求表的格式設定（忽略空格、大小寫已預設啟用）', instName: '名稱欄位：', instNameHint: '需求表中軟體名稱所在的欄',
+      markers: '有效標記符號：', markersHint: '逗號分隔，如：√, V, v, ✓, X',
+    },
+    explorer: '檔案總管', excel: 'Excel',
+  },
+  en: {
+    window: 'Compare Tool v1.0',
+    nav: { compare: 'Compare', rename: 'Rename files', settings: 'Settings' },
+    sub: { spec: 'Spec compare', install: 'Install check', single: 'Single file', batch: 'Batch' },
+    importLabel: 'Bring in the file from the single-file rename page',
+    dev: '💻 Developed by RexPeng',
+    ok: 'OK', close: 'Close', confirmRun: 'Run it',
+    titles: { error: 'Error', info: 'Notice', done: 'Done', success: 'Success', conflict: 'File name conflict' },
+    spec: {
+      fileCard: '📁 Files', modeCard: '🔀 Compare mode',
+      old: 'Old:', new: 'New:', list: 'List:', merge: 'Merge:',
+      oldPh: 'Pick the old spec file...', newPh: 'Pick the new spec file...', listPh: 'Pick the software list...', mergePh: 'Pick the merge folder...',
+      modes: { old: 'New vs old spec', list: 'Spec vs list', merge: 'Merge specs', full: 'Full compare' },
+      run: '🚀 Run compare', view: '📄 View result', folder: '📂 Open folder',
+      running: '⏳ Comparing, please wait...', doneStatus: '✅ Compare finished',
+      needOld: 'New vs old mode needs both the new and the old spec file', needList: 'Spec vs list mode needs the new spec file and the list file',
+      needMerge: 'Pick the merge folder first', needFull: 'Full compare needs the new spec, the old spec and the list file',
+      doneMsg: 'Compare finished!\nResult saved to: {name}', noResult: 'No result file yet. Run a compare first', noFolder: 'The result folder does not exist yet. Run a compare first',
+      needRename: 'Pick a file on the Rename files page first', imported: 'Imported into the new spec field:\n{name}',
+      sheets: { old: 'New vs old', list: 'Vs list', merge: 'Merge' },
+      cols: { status: 'Status', name: 'Name', id: 'Item ID', oldV: 'Old version', newV: 'New version', field: 'Changed field', file: 'Source file', rows: 'Rows' },
+      listStatus: { noList: 'Not in list', noSpec: 'Not in spec' },
+    },
+    install: {
+      fileCard: '📁 Files', projectCard: '🎯 Project', resultCard: '📊 Result',
+      matrix: 'Matrix:', sheet: 'Sheet:', spec: 'Spec:', matrixPh: 'Pick the install matrix...', specPh: 'Pick the spec file...',
+      scanRow: 'Scan row:', scan: 'Scan projects', scanHint: '(Enter the row to scan; the tool looks for columns holding project codes)',
+      project: 'Project:', projectPh: 'Scan for projects first', run: '▶ Start compare', folder: '📂 Open folder',
+      cards: { match_required: '✅ Required, installed', match_not_required: '✅ Not required, absent', missing: '❌ Missing', extra_in: '⚠️ Extra (listed)', extra_not: '⚠️ Extra (unlisted)' },
+      filter: 'Filter:', filters: { all: 'All', missing: '❌ Missing', extra: '⚠️ Extra', match: '✅ Match' },
+      cols: { no: '#', name: 'Name', req: 'Matrix needs', has: 'Spec has', status: 'Status' },
+      notListed: 'Not listed',
+      found: '✅ Found {n} project columns', notFound: 'No column in that row matches the project code format.\nCheck the row number.', badRow: 'Invalid row number: {v}',
+      needMatrix: 'Pick the install matrix file', needSpec: 'Pick the spec file', needProject: 'Scan for projects and pick one first', noResult: 'No result yet',
+      running: '⏳ Comparing...', doneStatus: '✅ Finished: {name}',
+      doneMsg: 'Compare finished! Project: {p}\n\n  ✓ Required and installed: {a}\n  ✓ Not required and absent: {b}\n\n  ✗ Required but missing: {c}\n\n  ⚠ Extra (listed in matrix): {d}\n  ⚠ Extra (not in matrix): {e}',
+    },
+    single: {
+      fileCard: '📁 File', file: 'File:', filePh: 'Pick the file to rename...', browse: 'Browse', name: 'New name:', namePh: 'Type the new name...',
+      ext: 'Extension:', keepExt: 'Keep extension', info: '📝 File info', preview: '🔍 Preview', none: '📋 No file picked yet', pickValid: 'Pick a valid file',
+      enterName: 'Type a file name', run: '✅ Rename',
+      infoText: '📄 Name: {name}\n📏 Size: 48.2 KB\n🕒 Modified: 2026-12-01 09:30\n📂 Folder: {dir}',
+      tracking: '✓ Now tracking: {name}\nFull path: {path}', renamed: '✅ Renamed to {name}', conflict: 'A file with this name already exists:\n{name}',
+    },
+    batch: {
+      folderCard: '📁 Folder', folder: 'Source folder:', folderPh: 'Pick the source folder...', browse: 'Browse',
+      setCard: '⚙️ Batch rename settings', name: 'New name:', namePh: 'Type the new name...', format: 'Numbering:', startNum: 'Start number:', startLetter: 'Start letter:',
+      keepExt: 'Keep original extension', run: '✅ Rename', count: '📊 Runs: {n}',
+      needFolder: 'Pick the source folder first', needName: 'Type a new file name',
+      previewTitle: 'Preview - {n} files', cols: { from: 'Original name', to: 'New name', size: 'Size', time: 'Modified' },
+      mode: 'Mode: numbering {f} | Files: {n}', done: '✅ Renamed {n} files',
+    },
+    settings: {
+      title: '⚙️ Detailed settings', reset: '🔄 Reset all', save: '💾 Save settings', saved: 'Settings saved', resetDone: 'Restored the defaults',
+      common: '📋 Common spec columns', commonHint: 'These column names are shared by every spec feature (compare, merge and so on)', columns: 'Columns:', columnsTip: '💡 One column name per line, or separate them with commas',
+      pair: '🔀 New vs old spec settings', key: 'Key column:', keyHint: 'Identifies the same item in both files', required: 'Required columns:', requiredHint: 'Comma-separated, e.g. Name, Item ID, Version',
+      update: 'Update columns:', updateHint: 'A change here marks the item as Updated', order: 'Order columns:', orderHint: 'A change here marks an order change',
+      list: '📑 Spec vs list settings', listHint: 'Only the columns used for comparing are needed', nameCol: 'Name column:', nameColHint: 'Name column in the spec', idCol: 'ID column:', idColHint: 'Item ID column in the spec',
+      inst: '📊 Install check settings', instHint: 'Matrix format (spaces and letter case are ignored by default)', instName: 'Name column:', instNameHint: 'Matrix column holding the software name',
+      markers: 'Valid marks:', markersHint: 'Comma-separated, e.g. √, V, v, ✓, X',
+    },
+    explorer: 'File Explorer', excel: 'Excel',
+  },
+}[lang];
+const s = text.spec;
+const ins = text.install;
+const sg = text.single;
+const bt = text.batch;
+const st = text.settings;
+---
+<DemoFrame name="compare" title={text.window} lang={lang} t={text} bare>
+  <div class="ct" data-q="root">
+    <div class="ct-side">
+      <button class="ct-nav" type="button" data-nav="0" aria-label={text.nav.compare}>🔀</button>
+      <button class="ct-nav" type="button" data-nav="1" aria-label={text.nav.rename}>📝</button>
+      <button class="ct-nav" type="button" data-nav="2" data-tip={text.nav.settings} aria-label={text.nav.settings}>⚙️</button>
+    </div>
+    <div class="ct-flyout" data-q="flyout" hidden></div>
+
+    <div class="ct-content">
+      <!-- 規格表比對 -->
+      <div class="ct-page" data-page="spec">
+        <div class="ct-toprow">
+          <div class="ct-card ct-grow">
+            <div class="ct-card-h">{s.fileCard}</div>
+            <div class="ct-card-b">
+              {(['old', 'new', 'list', 'merge'] as const).map((k) => (
+                <div class="ct-frow">
+                  <span class="ct-lbl">{s[k]}</span>
+                  <input class="ct-entry" data-f={k} placeholder={s[`${k}Ph`]} aria-label={s[k]} />
+                  <button class="ct-ibtn" type="button" data-browse={k} aria-label={s[k]}>{k === 'merge' ? '📁' : '📂'}</button>
+                  {k === 'new' && <button class="ct-ibtn ct-ibtn--sec" type="button" data-q="import" aria-label={text.importLabel} title={text.importLabel}>📥</button>}
+                </div>
+              ))}
+            </div>
+          </div>
+          <div class="ct-card ct-mode">
+            <div class="ct-card-h">{s.modeCard}</div>
+            <div class="ct-card-b ct-radios">
+              {(['old', 'list', 'merge', 'full'] as const).map((m, i) => (
+                <label class="ct-radio"><input type="radio" name={`ct-mode-${lang}`} value={m} checked={i === 0} /> {s.modes[m]}</label>
+              ))}
+            </div>
+          </div>
+        </div>
+        <div class="ct-actions">
+          <button class="ct-btn ct-btn--ok" type="button" data-q="specRun">{s.run}</button>
+          <button class="ct-btn ct-btn--off" type="button" data-q="specView">{s.view}</button>
+          <button class="ct-btn ct-btn--off" type="button" data-q="specFolder">{s.folder}</button>
+          <span class="ct-status" data-q="specStatus"></span>
+        </div>
+      </div>
+
+      <!-- 安裝需求比對 -->
+      <div class="ct-page" data-page="install" hidden>
+        <div class="ct-toprow">
+          <div class="ct-card ct-grow">
+            <div class="ct-card-h">{ins.fileCard}</div>
+            <div class="ct-card-b">
+              <div class="ct-frow"><span class="ct-lbl ct-lbl--w">{ins.matrix}</span><input class="ct-entry" data-f="matrix" placeholder={ins.matrixPh} aria-label={ins.matrix} /><button class="ct-ibtn" type="button" data-browse="matrix" aria-label={ins.matrix}>📂</button></div>
+              <div class="ct-frow"><span class="ct-lbl ct-lbl--w">{ins.sheet}</span><select class="ct-entry ct-combo" data-q="sheet" aria-label={ins.sheet}><option>Matrix</option><option>Notes</option></select></div>
+              <div class="ct-frow"><span class="ct-lbl ct-lbl--w">{ins.spec}</span><input class="ct-entry" data-f="ispec" placeholder={ins.specPh} aria-label={ins.spec} /><button class="ct-ibtn" type="button" data-browse="ispec" aria-label={ins.spec}>📂</button></div>
+            </div>
+          </div>
+          <div class="ct-card ct-grow">
+            <div class="ct-card-h">{ins.projectCard}</div>
+            <div class="ct-card-b">
+              <div class="ct-frow ct-wrap"><span class="ct-lbl ct-lbl--w">{ins.scanRow}</span><input class="ct-entry ct-short" data-q="scanRow" value="3" aria-label={ins.scanRow} /><button class="ct-sbtn" type="button" data-q="scan">{ins.scan}</button><span class="ct-hint">{ins.scanHint}</span></div>
+              <div class="ct-frow"><span class="ct-lbl ct-lbl--w">{ins.project}</span><select class="ct-entry ct-combo" data-q="project" aria-label={ins.project}><option value="">{ins.projectPh}</option></select></div>
+            </div>
+          </div>
+        </div>
+        <div class="ct-actions">
+          <button class="ct-btn ct-btn--ok" type="button" data-q="instRun">{ins.run}</button>
+          <button class="ct-btn ct-btn--muted" type="button" data-q="instFolder">{ins.folder}</button>
+          <span class="ct-status" data-q="instStatus"></span>
+        </div>
+        <div class="ct-card">
+          <div class="ct-card-h">{ins.resultCard}</div>
+          <div class="ct-card-b">
+            <div class="ct-sum">
+              {(['match_required', 'match_not_required', 'missing', 'extra_in', 'extra_not'] as const).map((k) => (
+                <div class={`ct-sumcard ct-sum--${k}`}><strong data-sum={k}>0</strong><span>{ins.cards[k]}</span></div>
+              ))}
+            </div>
+            <div class="ct-frow ct-wrap ct-filter">
+              <span class="ct-hint">{ins.filter}</span>
+              {(['all', 'missing', 'extra', 'match'] as const).map((k, i) => (
+                <label class="ct-radio"><input type="radio" name={`ct-filter-${lang}`} value={k} checked={i === 0} /> {ins.filters[k]}</label>
+              ))}
+            </div>
+            <div class="ct-tree-wrap">
+              <table class="ct-tree">
+                <thead><tr><th class="c">{ins.cols.no}</th><th>{ins.cols.name}</th><th class="c">{ins.cols.req}</th><th class="c">{ins.cols.has}</th><th class="c">{ins.cols.status}</th></tr></thead>
+                <tbody data-q="tree"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 單檔改名 -->
+      <div class="ct-page" data-page="rename_single" hidden>
+        <div class="ct-card">
+          <div class="ct-card-h">{sg.fileCard}</div>
+          <div class="ct-card-b">
+            <div class="ct-frow"><span class="ct-lbl ct-lbl--w">{sg.file}</span><input class="ct-entry" data-q="sFile" placeholder={sg.filePh} aria-label={sg.file} readonly /><button class="ct-sbtn ct-sbtn--pri" type="button" data-q="sBrowse">{sg.browse}</button></div>
+            <div class="ct-frow ct-wrap"><span class="ct-lbl ct-lbl--w">{sg.name}</span><input class="ct-entry" data-q="sName" placeholder={sg.namePh} aria-label={sg.name} /><span class="ct-hint">{sg.ext} <b data-q="sExt">—</b></span><label class="ct-check"><input type="checkbox" data-q="sKeep" checked /> {sg.keepExt}</label></div>
+          </div>
+        </div>
+        <div class="ct-toprow">
+          <div class="ct-card ct-grow"><div class="ct-card-h">{sg.info}</div><div class="ct-card-b ct-pre" data-q="sInfo">{sg.none}</div></div>
+          <div class="ct-card ct-grow"><div class="ct-card-h">{sg.preview}</div><div class="ct-card-b ct-pre" data-q="sPreview">{sg.pickValid}</div></div>
+        </div>
+        <div class="ct-actions">
+          <button class="ct-btn ct-btn--ok ct-btn--sm" type="button" data-q="sRun">{sg.run}</button>
+          <span class="ct-status" data-q="sStatus"></span>
+        </div>
+      </div>
+
+      <!-- 批量改名 -->
+      <div class="ct-page" data-page="rename_batch" hidden>
+        <div class="ct-card">
+          <div class="ct-card-h">{bt.folderCard}</div>
+          <div class="ct-card-b">
+            <div class="ct-frow"><span class="ct-lbl ct-lbl--wide">{bt.folder}</span><input class="ct-entry" data-q="bFolder" placeholder={bt.folderPh} aria-label={bt.folder} readonly /><button class="ct-sbtn ct-sbtn--pri" type="button" data-q="bBrowse">{bt.browse}</button></div>
+          </div>
+        </div>
+        <div class="ct-card">
+          <div class="ct-card-h">{bt.setCard}</div>
+          <div class="ct-card-b">
+            <div class="ct-frow ct-wrap"><span class="ct-lbl ct-lbl--w">{bt.name}</span><input class="ct-entry" data-q="bName" placeholder={bt.namePh} value="Report" aria-label={bt.name} /><span class="ct-hint">{bt.format}</span><select class="ct-entry ct-combo ct-short" data-q="bFormat" aria-label={bt.format}>{['001', '01', '1', 'A', 'a'].map((v) => <option>{v}</option>)}</select></div>
+            <div class="ct-frow ct-wrap"><span class="ct-lbl ct-lbl--w" data-q="bStartLbl">{bt.startNum}</span><input class="ct-entry ct-short" data-q="bStart" value="1" aria-label={bt.startNum} /><label class="ct-check"><input type="checkbox" data-q="bKeep" checked /> {bt.keepExt}</label></div>
+          </div>
+        </div>
+        <div class="ct-actions">
+          <button class="ct-btn ct-btn--ok ct-btn--sm" type="button" data-q="bRun">{bt.run}</button>
+          <span class="ct-hint" data-q="bCount"></span>
+          <span class="ct-status" data-q="bStatus"></span>
+        </div>
+      </div>
+
+      <!-- 設定 -->
+      <div class="ct-page" data-page="settings" hidden>
+        <div class="ct-sethead">
+          <strong>{st.title}</strong>
+          <span>
+            <button class="ct-btn ct-btn--danger ct-btn--sm" type="button" data-q="setReset">{st.reset}</button>
+            <button class="ct-btn ct-btn--ok ct-btn--sm" type="button" data-q="setSave">{st.save}</button>
+          </span>
+        </div>
+        <div class="ct-setscroll" data-q="setBody">
+          <div class="ct-card">
+            <div class="ct-card-h">{st.common}</div>
+            <div class="ct-card-b">
+              <p class="ct-hint">{st.commonHint}</p>
+              <div class="ct-frow ct-top"><span class="ct-lbl ct-lbl--wide">{st.columns}</span><textarea class="ct-entry ct-area" data-set="columns" aria-label={st.columns}></textarea></div>
+              <p class="ct-hint ct-indent">{st.columnsTip}</p>
+            </div>
+          </div>
+          <div class="ct-card">
+            <div class="ct-card-h">{st.pair}</div>
+            <div class="ct-card-b">
+              {(['key', 'required', 'update', 'order'] as const).map((k) => (
+                <div class="ct-setrow"><span class="ct-lbl ct-lbl--wide">{st[k]}</span><input class="ct-entry" data-set={k} aria-label={st[k]} /><span class="ct-hint">{st[`${k}Hint`]}</span></div>
+              ))}
+            </div>
+          </div>
+          <div class="ct-card">
+            <div class="ct-card-h">{st.list}</div>
+            <div class="ct-card-b">
+              <p class="ct-hint">{st.listHint}</p>
+              <div class="ct-setrow"><span class="ct-lbl ct-lbl--wide">{st.nameCol}</span><input class="ct-entry" data-set="nameCol" aria-label={st.nameCol} /><span class="ct-hint">{st.nameColHint}</span></div>
+              <div class="ct-setrow"><span class="ct-lbl ct-lbl--wide">{st.idCol}</span><input class="ct-entry" data-set="idCol" aria-label={st.idCol} /><span class="ct-hint">{st.idColHint}</span></div>
+            </div>
+          </div>
+          <div class="ct-card">
+            <div class="ct-card-h">{st.inst}</div>
+            <div class="ct-card-b">
+              <p class="ct-hint">{st.instHint}</p>
+              <div class="ct-setrow"><span class="ct-lbl ct-lbl--wide">{st.instName}</span><select class="ct-entry ct-combo ct-short" data-set="instName" aria-label={st.instName}>{['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'].map((v) => <option>{v}</option>)}</select><span class="ct-hint">{st.instNameHint}</span></div>
+              <div class="ct-setrow"><span class="ct-lbl ct-lbl--wide">{st.markers}</span><input class="ct-entry" data-set="markers" aria-label={st.markers} /><span class="ct-hint">{st.markersHint}</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="ct-dev">{text.dev}</div>
+    </div>
+  </div>
+</DemoFrame>
+
+<style is:global>
+  /* 照 Compare Tool 原本的配色、字型與各頁卡片版面重建，全部加 .ct 前綴。 */
+  .ct {
+    --primary: #1e3a5f; --primary-hover: #152c4a; --primary-light: #3b5998; --secondary: #2d5a87; --success: #28a745;
+    --warning: #ffc107; --error: #dc3545; --bg: #e8f4f8; --card: #ffffff; --border: #d1e3ed; --text: #1e3a5f;
+    --text2: #5a7a94; --muted: #8ba4b8; --dis-bg: #c5d5e0;
+    container: ct / inline-size;
+    position: relative;
+    display: flex;
+    min-height: 400px;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Microsoft JhengHei UI", "Noto Sans TC", "Segoe UI", sans-serif;
+    font-size: 13px;
+    line-height: 1.35;
+  }
+  .ct *, .ct *::before, .ct *::after { box-sizing: border-box; }
+  .ct button, .ct input, .ct select, .ct textarea { font: inherit; }
+  .ct p { margin: 0; }
+  .ct-side { flex: 0 0 90px; background: var(--card); display: flex; flex-direction: column; align-items: center; padding-top: 8px; }
+  .ct-nav {
+    width: 46px; height: 46px; margin: 6px 0; border: 0; border-radius: 23px; background: transparent; color: var(--muted);
+    font-size: 20px; line-height: 1; cursor: pointer; position: relative;
+  }
+  .ct-nav:hover { background: var(--bg); }
+  .ct-nav.is-on { background: var(--primary); color: #fff; }
+  .ct [data-tip] { position: relative; }
+  .ct [data-tip]:hover::after {
+    content: attr(data-tip); position: absolute; left: calc(100% + 8px); top: 50%; transform: translateY(-50%);
+    background: #333; color: #fff; font-size: 12px; padding: 4px 8px; border-radius: 4px; white-space: nowrap; z-index: 5;
+    pointer-events: none; animation: ct-tip 0s 0.3s both;
+  }
+  @keyframes ct-tip { from { visibility: hidden; } to { visibility: visible; } }
+  .ct-flyout {
+    position: absolute; z-index: 4; background: var(--card); border: 1px solid #e0e0e0; border-radius: 18px;
+    padding: 4px; display: grid; justify-items: center; box-shadow: 0 4px 14px rgba(30, 58, 95, 0.12);
+  }
+  .ct-flyout[hidden] { display: none; }
+  .ct-flyout .ct-nav { margin: 6px 8px; }
+  .ct-content { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+  .ct-page { flex: 1 1 auto; display: grid; align-content: start; gap: 10px; padding: 12px; min-width: 0; }
+  .ct-page[hidden] { display: none; }
+  .ct-dev { align-self: flex-end; color: var(--muted); padding: 0 20px 8px; }
+  .ct-toprow { display: flex; gap: 10px; align-items: stretch; min-width: 0; }
+  .ct-card { background: var(--card); border-radius: 12px; min-width: 0; }
+  .ct-grow { flex: 1 1 0; }
+  .ct-mode { flex: 0 0 220px; }
+  .ct-card-h { padding: 10px 14px 4px; font-weight: 700; font-size: 15px; color: var(--primary); }
+  .ct-card-b { padding: 4px 14px 12px; display: grid; gap: 6px; min-width: 0; }
+  .ct-frow { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .ct-wrap { flex-wrap: wrap; }
+  .ct-top { align-items: flex-start; }
+  .ct-lbl { flex: 0 0 64px; text-align: right; color: var(--text); }
+  .ct-lbl--w { flex-basis: 76px; }
+  .ct-lbl--wide { flex-basis: 110px; }
+  .ct-entry {
+    flex: 1 1 auto; min-width: 0; height: 28px; padding: 0 8px; border: 1px solid var(--border); border-radius: 6px;
+    background: #fff; color: var(--text);
+  }
+  .ct-entry::placeholder { color: var(--muted); }
+  .ct-entry:focus { outline: 2px solid var(--primary-light); outline-offset: -1px; }
+  .ct-short { flex: 0 0 70px; }
+  .ct-combo { padding: 0 4px; }
+  .ct-area { height: 92px; padding: 6px 8px; resize: vertical; font-family: inherit; }
+  .ct-ibtn { flex: 0 0 32px; height: 28px; border: 0; border-radius: 6px; background: var(--primary); color: #fff; cursor: pointer; }
+  .ct-ibtn:hover { background: var(--primary-hover); }
+  .ct-ibtn--sec { background: var(--secondary); }
+  .ct-sbtn { flex: 0 0 auto; height: 28px; padding: 0 12px; border: 0; border-radius: 6px; background: var(--secondary); color: #fff; cursor: pointer; }
+  .ct-sbtn--pri { background: var(--primary); }
+  .ct-hint { color: var(--text2); font-size: 12px; }
+  .ct-indent { padding-left: 116px; }
+  .ct-radios { gap: 8px; padding-top: 8px; }
+  .ct-radio, .ct-check { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; white-space: nowrap; }
+  .ct-radio input, .ct-check input { accent-color: var(--primary); margin: 0; width: 15px; height: 15px; }
+  .ct-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .ct-btn { height: 36px; padding: 0 14px; border: 0; border-radius: 8px; color: #fff; font-weight: 700; cursor: pointer; }
+  .ct-btn--sm { height: 32px; }
+  .ct-btn--ok { background: var(--success); }
+  .ct-btn--ok:hover { background: #1e8449; }
+  .ct-btn--off { background: var(--dis-bg); color: #fff; }
+  .ct-btn--pri { background: var(--primary); }
+  .ct-btn--sec { background: var(--secondary); }
+  .ct-btn--muted { background: var(--muted); }
+  .ct-btn--danger { background: #e74c3c; }
+  .ct-btn:disabled { opacity: 0.75; cursor: progress; }
+  .ct-status { color: var(--text2); }
+  .ct-status.is-ok { color: var(--success); }
+  .ct-status.is-err { color: var(--error); }
+  .ct-sum { display: flex; flex-wrap: wrap; gap: 8px; }
+  .ct-sumcard { width: 110px; height: 50px; border-radius: 8px; color: #fff; display: grid; place-items: center; align-content: center; text-align: center; }
+  .ct-sumcard strong { font-size: 18px; line-height: 1.1; }
+  .ct-sumcard span { font-size: 10px; }
+  .ct-sum--match_required { background: #28a745; }
+  .ct-sum--match_not_required { background: #8bc34a; }
+  .ct-sum--missing { background: #dc3545; }
+  .ct-sum--extra_in { background: #ff9800; }
+  .ct-sum--extra_not { background: #ffc107; }
+  .ct-filter { gap: 10px; }
+  .ct-tree-wrap { overflow: auto; max-height: 260px; border: 1px solid var(--border); }
+  .ct-tree { border-collapse: collapse; width: 100%; min-width: 600px; }
+  .ct-tree th { position: sticky; top: 0; background: var(--primary); color: #fff; font-weight: 700; text-align: left; padding: 4px 8px; white-space: nowrap; }
+  .ct-tree td { height: 24px; padding: 0 8px; border-bottom: 1px solid #eef3f6; white-space: nowrap; }
+  .ct-tree .c { text-align: center; }
+  .ct-tree tr.missing td:last-child { color: var(--error); font-weight: 700; }
+  .ct-tree tr.extra td:last-child { color: #e08600; font-weight: 700; }
+  .ct-tree tr.match td:last-child { color: var(--success); }
+  .ct-tree .ct-empty { color: var(--muted); text-align: center; height: 48px; }
+  .ct-pre { white-space: pre-line; color: var(--text2); min-height: 72px; align-content: start; }
+  .ct-sethead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; font-size: 16px; color: var(--primary); }
+  .ct-sethead span { display: flex; gap: 8px; }
+  .ct-setscroll { display: grid; gap: 10px; max-height: 330px; overflow: auto; padding-right: 4px; }
+  .ct-setrow { display: grid; grid-template-columns: 110px minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 6px; }
+  .ct-setrow .ct-lbl { text-align: right; }
+  .ct-setrow .ct-short { width: 70px; }
+  .ct-xl { border-collapse: collapse; font-family: Calibri, "Segoe UI", sans-serif; font-size: 12px; }
+  .ct-xl th, .ct-xl td { border: 1px solid #d4d4d4; padding: 2px 8px; white-space: nowrap; }
+  .ct-xl thead th, .ct-xl td.rn { background: #f3f3f3; color: #666; text-align: center; font-weight: 400; }
+  .ct-xl tr.hdr td { font-weight: 700; background: #ddebf7; }
+  .ct-xl-tabs { display: flex; gap: 2px; margin-top: 8px; border-top: 1px solid #d4d4d4; }
+  .ct-xl-tabs button { border: 0; background: #f3f3f3; padding: 3px 12px; font-size: 12px; cursor: pointer; }
+  .ct-xl-tabs button.is-on { background: #fff; color: #217346; font-weight: 700; border-bottom: 2px solid #217346; }
+  .ct-files { display: grid; gap: 2px; min-width: 280px; }
+  .ct-files div { display: grid; grid-template-columns: 1fr auto; gap: 16px; padding: 3px 6px; }
+  .ct-files div:first-child { color: #666; border-bottom: 1px solid #eee; }
+  .ct-files div.is-new { background: #cce8ff; }
+  .ct-path { color: #333; background: #f3f3f3; padding: 4px 8px; margin-bottom: 8px; font-size: 12px; }
+  .ct-scroll { overflow: auto; max-height: 260px; }
+
+  @container ct (max-width: 640px) {
+    .ct-side { flex-basis: 58px; }
+    .ct-toprow { flex-direction: column; }
+    .ct-mode { flex-basis: auto; }
+    .ct-lbl, .ct-lbl--w { flex-basis: 58px; }
+    .ct-lbl--wide { flex-basis: 84px; }
+    .ct-indent { padding-left: 0; }
+    .ct-setrow { grid-template-columns: 84px minmax(0, 1fr); }
+    .ct-setrow .ct-hint { grid-column: 2; }
+    .ct-sumcard { width: calc(50% - 4px); }
+  }
+</style>
+
+<script>
+  import { demoRoot, $, $$, esc, fill, sleep, stamp, winDialog } from './util';
+
+  const d = demoRoot<any>('compare');
+  if (d) {
+    const { el, t } = d;
+    const root = $(el, '.ct');
+    const q = <E extends Element = HTMLElement>(k: string) => $<E>(el, `[data-q="${k}"]`);
+    const val = (k: string) => $<HTMLInputElement>(el, `[data-f="${k}"]`).value.trim();
+    const setF = (k: string, v: string) => { $<HTMLInputElement>(el, `[data-f="${k}"]`).value = v; };
+
+    // ---------- 對話框（仿 tkinter messagebox，共用 util.winDialog） ----------
+    const dialog = (kind: 'info' | 'warn' | 'error', title: string, body: string) => winDialog(root, { title, kind, body, buttons: [{ label: t.ok }] });
+    const wide = (title: string, body: string) => winDialog(root, { title, wide: true, html: true, body, buttons: [{ label: t.close }] });
+    const status = (k: string, msg: string, tone: '' | 'ok' | 'err' = '') => { const x = q(k); x.textContent = msg; x.className = `ct-status${tone ? ` is-${tone}` : ''}`; };
+
+    // ---------- 側邊欄與懸浮選單 ----------
+    const navCfg = [
+      { sub: [['📊', t.sub.spec, 'spec'], ['📋', t.sub.install, 'install']] },
+      { sub: [['📄', t.sub.single, 'rename_single'], ['📑', t.sub.batch, 'rename_batch']] },
+      { page: 'settings' },
+    ];
+    let curNav = 0, curSub = 0, hideTimer = 0, flyNav = -1;
+    const navBtns = $$<HTMLButtonElement>(el, '[data-nav]');
+    const fly = q('flyout');
+    const showPage = (key: string) => $$(el, '[data-page]').forEach((p) => { p.hidden = p.dataset.page !== key; });
+    const markNav = (i: number) => navBtns.forEach((b, k) => b.classList.toggle('is-on', k === i));
+    markNav(curNav);
+    const hideFly = () => { fly.hidden = true; flyNav = -1; };
+    const scheduleHide = () => { clearTimeout(hideTimer); hideTimer = window.setTimeout(hideFly, 200); };
+    const showFly = (i: number) => {
+      clearTimeout(hideTimer);
+      const sub = navCfg[i].sub;
+      if (!sub || flyNav === i) return;
+      const sel = curNav === i ? curSub : 0;
+      fly.innerHTML = sub.map(([ic, name], k) => `<button type="button" class="ct-nav${k === sel ? ' is-on' : ''}" data-sub="${k}" data-tip="${esc(name)}" aria-label="${esc(name)}">${ic}</button>`).join('');
+      const b = navBtns[i];
+      fly.style.left = `${b.offsetLeft + b.offsetWidth + 8}px`;
+      fly.style.top = `${Math.max(0, b.offsetTop - 10)}px`;
+      fly.hidden = false;
+      flyNav = i;
+    };
+    navBtns.forEach((b, i) => {
+      b.addEventListener('mouseenter', () => showFly(i));
+      b.addEventListener('mouseleave', () => { if (navCfg[i].sub) scheduleHide(); });
+      b.addEventListener('click', () => {
+        // 有子選項的按鈕只負責打開懸浮選單（照原程式），點外面才關。
+        if (navCfg[i].sub) { showFly(i); return; }
+        hideFly();
+        curNav = i;
+        markNav(i);
+        showPage(navCfg[i].page!);
+      });
+    });
+    fly.addEventListener('mouseenter', () => clearTimeout(hideTimer));
+    fly.addEventListener('mouseleave', scheduleHide);
+    fly.addEventListener('click', (e) => {
+      const btn = (e.target as HTMLElement).closest<HTMLElement>('[data-sub]');
+      if (!btn) return;
+      const k = Number(btn.dataset.sub);
+      const nav = flyNav;
+      hideFly();
+      curNav = nav; curSub = k;
+      markNav(nav);
+      showPage(navCfg[nav].sub![k][2]);
+    });
+    root.addEventListener('click', (e) => { if (!(e.target as HTMLElement).closest('[data-nav], .ct-flyout')) hideFly(); });
+
+    // ---------- 規格表比對 ----------
+    const fakePick: Record<string, string> = {
+      old: 'D:\\Demo\\Spec\\Spec_2026-11.xlsx', new: 'D:\\Demo\\Spec\\Spec_2026-12.xlsx', list: 'D:\\Demo\\Spec\\SoftwareList_2026-12.xlsx',
+      merge: 'D:\\Demo\\Spec\\Merge', matrix: 'D:\\Demo\\Install\\InstallMatrix_2026-12.xlsx', ispec: 'D:\\Demo\\Spec\\Spec_2026-12.xlsx',
+    };
+    setF('old', fakePick.old); setF('new', fakePick.new); setF('matrix', fakePick.matrix); setF('ispec', fakePick.ispec);
+    $$(el, '[data-browse]').forEach((b) => b.addEventListener('click', () => setF(b.dataset.browse!, fakePick[b.dataset.browse!])));
+
+    const sc = t.spec.cols;
+    const sheetData: Record<string, string[][]> = {
+      old: [
+        [sc.status, sc.name, sc.id, sc.oldV, sc.newV, sc.field],
+        ['Added', 'Touchpad Driver', 'DEMO-1007', '', '1.4', ''],
+        ['Removed', 'Card Reader Driver', 'DEMO-1004', '10.0.2', '', ''],
+        ['Updated', 'Wi-Fi Driver', 'DEMO-1002', '23.40', '23.60', 'Version'],
+        ['Updated', 'Bluetooth Driver', 'DEMO-1003', '23.40', '23.60', 'Version'],
+        ['Updated', 'Firmware Update', 'DEMO-1006', '01.02.03', '01.03.00', 'Version'],
+        ['Updated', 'Camera App', 'DEMO-1005', '2.1', '2.1', 'Install Option'],
+        ['Order changed', 'Firmware Update', 'DEMO-1006', '6', '5', 'Sort Order'],
+      ],
+      list: [
+        [sc.status, sc.name, sc.id],
+        [t.spec.listStatus.noList, 'Touchpad Driver', 'DEMO-1007'],
+        [t.spec.listStatus.noSpec, 'Recovery Tool', 'DEMO-1010'],
+      ],
+      merge: [
+        [sc.file, sc.rows],
+        ['Spec_Part1.xlsx', '8'], ['Spec_Part2.xlsx', '6'], ['Spec_Part3.xlsx', '4'],
+      ],
+    };
+    const modeSheets: Record<string, string[]> = { old: ['old'], list: ['list'], merge: ['merge'], full: ['old', 'list', 'merge'] };
+    let specResult: { name: string; sheets: string[] } | null = null;
+    const results: string[] = ['Compare_Result_20261128_101512.xlsx', 'Compare_Result_20261201_093044.xlsx'];
+    const enable = (k: string, cls: string) => { q(k).className = `ct-btn ${cls}`; };
+
+    q('specRun').addEventListener('click', async () => {
+      const mode = $<HTMLInputElement>(el, '.ct-mode input:checked').value;
+      const need: Record<string, [string[], string]> = {
+        old: [['new', 'old'], t.spec.needOld], list: [['new', 'list'], t.spec.needList], merge: [['merge'], t.spec.needMerge], full: [['new', 'old', 'list'], t.spec.needFull],
+      };
+      const [fields, msg] = need[mode];
+      if (fields.some((f) => !val(f))) { dialog('error', t.titles.error, msg); return; }
+      q<HTMLButtonElement>('specRun').disabled = true;
+      status('specStatus', t.spec.running);
+      await sleep(900);
+      q<HTMLButtonElement>('specRun').disabled = false;
+      const name = `Compare_Result_${stamp()}.xlsx`;
+      results.push(name);
+      specResult = { name, sheets: modeSheets[mode] };
+      enable('specView', 'ct-btn--pri');
+      enable('specFolder', 'ct-btn--sec');
+      status('specStatus', t.spec.doneStatus, 'ok');
+      dialog('info', t.titles.done, fill(t.spec.doneMsg, { name }));
+    });
+
+    const excel = (name: string, sheets: string[]) => {
+      let cur = sheets[0];
+      const dlg = wide(`${name} - ${t.excel}`, '');
+      const draw = () => {
+        const rows = sheetData[cur];
+        const width = Math.max(...rows.map((r) => r.length));
+        const letters = 'ABCDEF'.slice(0, width).split('');
+        dlg.body.innerHTML = `<div class="ct-scroll"><table class="ct-xl"><thead><tr><th></th>${letters.map((l) => `<th>${l}</th>`).join('')}</tr></thead><tbody>${rows.map((r, i) => `<tr class="${i === 0 ? 'hdr' : ''}"><td class="rn">${i + 1}</td>${letters.map((_, k) => `<td>${esc(r[k] ?? '')}</td>`).join('')}</tr>`).join('')}</tbody></table></div><div class="ct-xl-tabs">${sheets.map((x) => `<button type="button" data-sheet="${x}" class="${x === cur ? 'is-on' : ''}">${esc(t.spec.sheets[x])}</button>`).join('')}</div>`;
+        $$(dlg.body, '[data-sheet]').forEach((b) => b.addEventListener('click', () => { cur = b.dataset.sheet!; draw(); }));
+      };
+      draw();
+    };
+    const explorer = (folder: string, files: string[], fresh: string) => {
+      const rows = files.map((f) => `<div class="${f === fresh ? 'is-new' : ''}"><span>${esc(f)}</span><span>${f.slice(-20, -12).replace(/(\d{4})(\d{2})(\d{2})/, '$1-$2-$3')}</span></div>`).join('');
+      wide(t.explorer, `<div class="ct-path">${esc(folder)}</div><div class="ct-files"><div><span>${esc(t.spec.cols.file)}</span><span></span></div>${rows}</div>`);
+    };
+    q('specView').addEventListener('click', () => (specResult ? excel(specResult.name, specResult.sheets) : dialog('error', t.titles.error, t.spec.noResult)));
+    q('specFolder').addEventListener('click', () => (specResult ? explorer('D:\\Demo\\Spec\\Compare_Results', results, specResult.name) : dialog('error', t.titles.error, t.spec.noFolder)));
+
+    // 📥：從單檔改名頁帶入檔案
+    let renamedPath = '';
+    q('import').addEventListener('click', () => {
+      const picked = renamedPath || q<HTMLInputElement>('sFile').value;
+      if (!picked) { dialog('warn', t.titles.info, t.spec.needRename); return; }
+      setF('new', picked);
+      dialog('info', t.titles.success, fill(t.spec.imported, { name: picked.split('\\').pop() }));
+    });
+
+    // ---------- 安裝需求比對 ----------
+    type Item = [string, string, string, string];
+    const statusKey = (x: string) => (x === 'missing' ? 'missing' : x.startsWith('extra') ? 'extra' : 'match');
+    const nl = t.install.notListed;
+    const projects: Record<string, Item[]> = {
+      'PRJ-A': [
+        ['Audio Driver', '✓', '✓', 'match_required'], ['Wi-Fi Driver', '✓', '✓', 'match_required'], ['Bluetooth Driver', '✓', '✓', 'match_required'],
+        ['Chipset Driver', '✓', '✓', 'match_required'], ['Graphics Driver', '✓', '', 'missing'], ['Touchpad Driver', '✓', '✓', 'match_required'],
+        ['Camera App', '✓', '✓', 'match_required'], ['Card Reader Driver', '', '', 'match_not_required'], ['Fingerprint Driver', '', '', 'match_not_required'],
+        ['Recovery Tool', '✓', '', 'missing'], ['Demo Utility A', '', '✓', 'extra_in'], ['Demo Utility B', nl, '✓', 'extra_not'],
+      ],
+      'PRJ-B': [
+        ['Audio Driver', '✓', '✓', 'match_required'], ['Wi-Fi Driver', '✓', '✓', 'match_required'], ['Bluetooth Driver', '✓', '✓', 'match_required'],
+        ['Chipset Driver', '✓', '✓', 'match_required'], ['Graphics Driver', '✓', '✓', 'match_required'], ['Touchpad Driver', '', '✓', 'extra_in'],
+        ['Camera App', '✓', '✓', 'match_required'], ['Card Reader Driver', '✓', '', 'missing'], ['Fingerprint Driver', '', '', 'match_not_required'],
+        ['Recovery Tool', '✓', '✓', 'match_required'], ['Demo Utility A', '', '', 'match_not_required'], ['Demo Utility B', nl, '✓', 'extra_not'],
+      ],
+    };
+    let instItems: Item[] = [];
+    let instFile = '';
+    const drawTree = () => {
+      const f = $<HTMLInputElement>(el, `[name^="ct-filter"]:checked`).value;
+      const rows = instItems.map((it, i) => [i + 1, it] as const).filter(([, it]) => f === 'all' || statusKey(it[3]) === f);
+      q('tree').innerHTML = rows.length
+        ? rows.map(([n, it]) => `<tr class="${statusKey(it[3])}"><td class="c">${n}</td><td>${esc(it[0])}</td><td class="c">${esc(it[1])}</td><td class="c">${esc(it[2])}</td><td class="c">${esc(t.install.cards[it[3]])}</td></tr>`).join('')
+        : `<tr><td colspan="5" class="ct-empty">—</td></tr>`;
+    };
+    $$(el, '[name^="ct-filter"]').forEach((r) => r.addEventListener('change', drawTree));
+
+    q('scan').addEventListener('click', () => {
+      const raw = q<HTMLInputElement>('scanRow').value.trim();
+      if (!val('matrix')) { dialog('warn', t.titles.info, t.install.needMatrix); return; }
+      if (!/^\d+$/.test(raw) || Number(raw) < 1) { dialog('error', t.titles.error, fill(t.install.badRow, { v: raw || '""' })); return; }
+      const sel = q<HTMLSelectElement>('project');
+      if (raw !== '3') {
+        sel.innerHTML = `<option value="">${esc(t.install.projectPh)}</option>`;
+        dialog('info', t.titles.info, t.install.notFound);
+        return;
+      }
+      sel.innerHTML = Object.keys(projects).map((p, i) => `<option value="${p}">${p} (${'FG'[i]})</option>`).join('');
+      status('instStatus', fill(t.install.found, { n: 2 }), 'ok');
+    });
+
+    let instBusy = false;
+    q('instRun').addEventListener('click', async () => {
+      if (instBusy) return;
+      if (!val('matrix')) { dialog('warn', t.titles.info, t.install.needMatrix); return; }
+      if (!val('ispec')) { dialog('warn', t.titles.info, t.install.needSpec); return; }
+      const p = q<HTMLSelectElement>('project').value;
+      if (!p) { dialog('warn', t.titles.info, t.install.needProject); return; }
+      instBusy = true;
+      q<HTMLButtonElement>('instRun').disabled = true;
+      status('instStatus', t.install.running);
+      await sleep(700);
+      q<HTMLButtonElement>('instRun').disabled = false;
+      instBusy = false;
+      instItems = projects[p];
+      const count = (k: string) => instItems.filter((x) => x[3] === k).length;
+      (['match_required', 'match_not_required', 'missing', 'extra_in', 'extra_not'] as const).forEach((k) => { $(el, `[data-sum="${k}"]`).textContent = String(count(k)); });
+      drawTree();
+      instFile = `InstallCheck_${p}_${stamp()}.xlsx`;
+      status('instStatus', fill(t.install.doneStatus, { name: instFile }), 'ok');
+      dialog('info', t.titles.done, fill(t.install.doneMsg, { p, a: count('match_required'), b: count('match_not_required'), c: count('missing'), d: count('extra_in'), e: count('extra_not') }));
+    });
+    q('instFolder').addEventListener('click', () => (instFile ? explorer('D:\\Demo\\Install\\Results', [instFile], instFile) : dialog('info', t.titles.info, t.install.noResult)));
+    drawTree();
+
+    // ---------- 單檔改名 ----------
+    const sFile = q<HTMLInputElement>('sFile');
+    const sName = q<HTMLInputElement>('sName');
+    const splitName = (p: string) => { const name = p.split('\\').pop()!; const dot = name.lastIndexOf('.'); return { dir: p.slice(0, p.length - name.length - 1), name, base: dot > 0 ? name.slice(0, dot) : name, ext: dot > 0 ? name.slice(dot) : '' }; };
+    const target = () => { const p = splitName(sFile.value); return sName.value.trim() + (q<HTMLInputElement>('sKeep').checked ? p.ext : ''); };
+    const sPreview = () => {
+      if (!sFile.value) { q('sPreview').textContent = t.single.pickValid; return; }
+      if (!sName.value.trim()) { q('sPreview').textContent = t.single.enterName; return; }
+      q('sPreview').textContent = `${splitName(sFile.value).name}\n⬇\n${target()}`;
+    };
+    q('sBrowse').addEventListener('click', () => {
+      sFile.value = 'D:\\Demo\\Downloads\\spec_final_v3.xlsx';
+      renamedPath = '';
+      const p = splitName(sFile.value);
+      q('sExt').textContent = p.ext;
+      q('sInfo').textContent = fill(t.single.infoText, { name: p.name, dir: p.dir });
+      if (!sName.value) sName.value = 'Spec_2026-12';
+      sPreview();
+    });
+    sName.addEventListener('input', sPreview);
+    q('sKeep').addEventListener('change', sPreview);
+    q('sRun').addEventListener('click', () => {
+      if (!sFile.value) { q('sPreview').textContent = t.single.pickValid; status('sStatus', t.single.pickValid, 'err'); return; }
+      if (!sName.value.trim()) { q('sPreview').textContent = t.single.enterName; status('sStatus', t.single.enterName, 'err'); return; }
+      const next = target();
+      if (next.toLowerCase() === 'spec_2026-11.xlsx') { dialog('error', t.titles.conflict, fill(t.single.conflict, { name: next })); return; }
+      const p = splitName(sFile.value);
+      sFile.value = `${p.dir}\\${next}`;
+      renamedPath = sFile.value;
+      q('sInfo').textContent = fill(t.single.tracking, { name: next, path: sFile.value });
+      status('sStatus', fill(t.single.renamed, { name: next }), 'ok');
+      sPreview();
+    });
+
+    // ---------- 批量改名 ----------
+    let batchFiles = [['scan_0012.pdf', '312 KB', '2026-11-20 14:02'], ['scan_0013.pdf', '298 KB', '2026-11-20 14:03'], ['scan_0017.pdf', '305 KB', '2026-11-21 09:41'], ['scan_0021.pdf', '287 KB', '2026-11-24 16:10'], ['scan_0022.pdf', '301 KB', '2026-11-24 16:12']];
+    let runs = 0;
+    const bCount = () => { q('bCount').textContent = fill(t.batch.count, { n: runs }); };
+    const fmt = q<HTMLSelectElement>('bFormat');
+    fmt.addEventListener('change', () => {
+      const letter = /[Aa]/.test(fmt.value);
+      q('bStartLbl').textContent = letter ? t.batch.startLetter : t.batch.startNum;
+      q<HTMLInputElement>('bStart').value = letter ? fmt.value : '1';
+    });
+    q('bBrowse').addEventListener('click', () => { q<HTMLInputElement>('bFolder').value = 'D:\\Demo\\Reports'; });
+    const numberAt = (i: number) => {
+      const f = fmt.value;
+      const start = q<HTMLInputElement>('bStart').value.trim();
+      if (/[Aa]/.test(f)) return String.fromCharCode((start || f).charCodeAt(0) + i);
+      const n = (parseInt(start, 10) || 1) + i;
+      return String(n).padStart(f.length, '0');
+    };
+    q('bRun').addEventListener('click', () => {
+      if (!q<HTMLInputElement>('bFolder').value) { dialog('warn', t.titles.info, t.batch.needFolder); return; }
+      const name = q<HTMLInputElement>('bName').value.trim();
+      if (!name) { dialog('warn', t.titles.info, t.batch.needName); return; }
+      const keep = q<HTMLInputElement>('bKeep').checked;
+      const plan = batchFiles.map((f, i) => { const ext = f[0].slice(f[0].lastIndexOf('.')); return [f[0], `${name}_${numberAt(i)}${keep ? ext : ''}`, f[1], f[2]]; });
+      const c = t.batch.cols;
+      const html = `<p style="font-weight:700;margin-bottom:8px">${esc(fill(t.batch.previewTitle, { n: plan.length }))}</p><div class="ct-scroll"><table class="ct-tree"><thead><tr><th>${esc(c.from)}</th><th>${esc(c.to)}</th><th>${esc(c.size)}</th><th>${esc(c.time)}</th></tr></thead><tbody>${plan.map((r) => `<tr>${r.map((v) => `<td>${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="ct-hint" style="margin-top:8px">${esc(fill(t.batch.mode, { f: fmt.value, n: plan.length }))}</p>`;
+      winDialog(root, { title: fill(t.batch.previewTitle, { n: plan.length }), wide: true, html: true, body: html, buttons: [
+        { label: t.confirmRun, run: () => { batchFiles = plan.map((r) => [r[1], r[2], r[3]]); runs++; bCount(); status('bStatus', fill(t.batch.done, { n: plan.length }), 'ok'); } },
+        { label: t.close },
+      ] });
+    });
+    bCount();
+
+    // ---------- 設定 ----------
+    const defaults: Record<string, string> = {
+      columns: 'Name\nItem ID\nVersion\nInstall Option\nRegion\nSort Order', key: 'Name', required: 'Name, Item ID, Version',
+      update: 'Version, Install Option', order: 'Sort Order', nameCol: 'Name', idCol: 'Item ID', instName: 'B', markers: '√, V, v, ✓, X',
+    };
+    const fillSettings = () => $$<HTMLInputElement>(el, '[data-set]').forEach((i) => { i.value = defaults[i.dataset.set!]; });
+    q('setSave').addEventListener('click', () => dialog('info', t.titles.success, t.settings.saved));
+    q('setReset').addEventListener('click', () => { fillSettings(); dialog('info', t.titles.success, t.settings.resetDone); });
+    fillSettings();
+  }
+</script>

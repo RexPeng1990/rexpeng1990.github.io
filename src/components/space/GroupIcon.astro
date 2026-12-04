@@ -1,0 +1,32 @@
+---
+// 作品分類旁的小圖示：環狀行星、太空站、人造衛星。純裝飾，會輕微擺動。
+interface Props { kind: 'planet' | 'station' | 'satellite' }
+const { kind } = Astro.props;
+---
+<span class={`gi gi--${kind}`} aria-hidden="true">
+  {kind === 'planet' && (<><span class="p-ball"></span><span class="p-ring"></span></>)}
+  {kind === 'station' && (<><span class="s-panel s-l"></span><span class="s-core"></span><span class="s-panel s-r"></span></>)}
+  {kind === 'satellite' && (<><span class="t-dish"></span><span class="t-body"></span><span class="t-wing t-l"></span><span class="t-wing t-r"></span></>)}
+</span>
+
+<style>
+  .gi { position: relative; display: inline-block; width: 3rem; height: 3rem; flex: none; }
+  .gi span { position: absolute; display: block; }
+  .gi--planet { animation: gi-tilt 6s ease-in-out infinite; }
+  .gi--station { animation: gi-bob 3s ease-in-out infinite; }
+  .gi--satellite { animation: gi-wobble 5s ease-in-out infinite; }
+  .p-ball { left: 21%; top: 21%; width: 58%; height: 58%; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #b9c2e6 55%, #8b8be8); }
+  .p-ring { left: 0; top: 40%; width: 100%; height: 20%; border-radius: 50%; border: 2px solid var(--nebula); }
+  .s-panel { top: 33%; width: 29%; height: 33%; background: repeating-linear-gradient(90deg, #a9b4d6 0 3px, #dce2f2 3px 4px); border: 1px solid #6e7da8; }
+  .s-l { left: 0; }
+  .s-r { right: 0; }
+  .s-core { left: 33%; top: 29%; width: 34%; height: 42%; border-radius: 5px; background: #fff; border: 1.5px solid var(--ink); }
+  .t-body { left: 38%; top: 33%; width: 25%; height: 33%; border-radius: 3px; background: var(--ink); }
+  .t-wing { top: 42%; width: 29%; height: 17%; background: #6fa8dc; }
+  .t-l { left: 4%; }
+  .t-r { right: 4%; }
+  .t-dish { left: 44%; top: 12%; width: 12%; height: 17%; border-radius: 6px 6px 0 0; border: 1.5px solid var(--ink); border-bottom: 0; }
+  @keyframes gi-tilt { 0%, 100% { transform: rotate(-14deg); } 50% { transform: rotate(-6deg); } }
+  @keyframes gi-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+  @keyframes gi-wobble { 0%, 100% { transform: rotate(-10deg); } 50% { transform: rotate(10deg); } }
+</style>

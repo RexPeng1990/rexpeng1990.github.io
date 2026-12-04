@@ -1,0 +1,16 @@
+---
+import Base from '../../../layouts/Base.astro';
+import ProjectDetail from '../../../components/ProjectDetail.astro';
+import { allProjects, projectName, type Project } from '../../../data/projects';
+import { ui } from '../../../data/site';
+
+export function getStaticPaths() {
+  return allProjects.map((project) => ({ params: { slug: project.slug }, props: { project } }));
+}
+
+const { project } = Astro.props as { project: Project };
+const paths = { zh: `/projects/${project.slug}/`, en: `/en/projects/${project.slug}/` };
+---
+<Base lang="en" title={`${projectName(project, 'en')} — ${ui.title.en}`} description={project.summary.en} paths={paths}>
+  <ProjectDetail lang="en" project={project} />
+</Base>

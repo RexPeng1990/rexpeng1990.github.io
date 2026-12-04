@@ -1,0 +1,24 @@
+---
+// 互動展示的「應用程式視窗」外框。t 會序列化給該展示的 <script> 使用。
+import type { Lang } from '../../data/site';
+
+interface Props {
+  name: string;
+  title: string;
+  lang: Lang;
+  t: Record<string, unknown>;
+  // bare：內容是照原工具重建的完整介面，自己處理留白，外框不再加內距。
+  bare?: boolean;
+}
+const { name, title, lang, t, bare = false } = Astro.props;
+const badge = lang === 'zh' ? '示範資料' : 'Sample data';
+---
+<div class="demo-window" data-demo={name} data-lang={lang} data-t={JSON.stringify(t)}>
+  <div class="demo-bar">
+    <span>{title}</span>
+    <span class="demo-bar__badge">{badge}</span>
+  </div>
+  <div class={bare ? 'demo-body demo-body--bare' : 'demo-body'}>
+    <slot />
+  </div>
+</div>

@@ -1,0 +1,38 @@
+---
+// 背景星空：兩層小星點，位置用固定種子在建置時算好，每次建置結果相同。
+// 遠近兩層各帶 data-depth，有滑鼠時由 SpaceMotion 依滑鼠位置做視差。
+interface Props {
+  /** 星點總數，頁面越長可以給多一點 */
+  count?: number;
+  seed?: number;
+}
+const { count = 70, seed = 7 } = Astro.props;
+
+let s = seed;
+const rand = () => {
+  s = (s * 16807) % 2147483647;
+  return (s - 1) / 2147483646;
+};
+const star = (big: boolean) => {
+  const size = big ? 4 : rand() > 0.5 ? 3 : 2;
+  const color = big ? '#8b8be8' : rand() > 0.5 ? '#9aa6bb' : '#c3cce0';
+  return `left:${(rand() * 100).toFixed(2)}%;top:${(rand() * 100).toFixed(2)}%;width:${size}px;height:${size}px;background:${color};--d:${(rand() * 4).toFixed(2)}s;--t:${(3 + rand() * 4).toFixed(2)}s`;
+};
+const nearCount = Math.round(count * 0.3);
+const far = Array.from({ length: count - nearCount }, () => star(false));
+const near = Array.from({ length: nearCount }, () => star(rand() > 0.6));
+---
+<div class="starfield" aria-hidden="true">
+  <div class="sf-layer" data-depth="10">{far.map((st) => <span class="sf-star" style={st} />)}</div>
+  <div class="sf-layer" data-depth="26">{near.map((st) => <span class="sf-star" style={st} />)}</div>
+</div>
+
+<style>
+  .starfield { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
+  .sf-layer { position: absolute; inset: -32px; transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1); }
+  .sf-star { position: absolute; border-radius: 50%; opacity: 0.6; animation: sf-twinkle var(--t) ease-in-out var(--d) infinite; }
+  @keyframes sf-twinkle {
+    0%, 100% { opacity: 0.2; }
+    50% { opacity: 1; }
+  }
+</style>

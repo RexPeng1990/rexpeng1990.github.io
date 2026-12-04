@@ -1,0 +1,198 @@
+---
+// Purr Stock Assistant 介面示意：照設計文件
+// docs/hot-stock-pullback-design.md 第 6 節的低保真線框圖排出區塊（Hot Board、
+// Pullback Opportunity Queue、個股頁四張卡、Watchlist 三個新欄位）。
+// 線框圖沒有規定視覺樣式，配色是示意用；股票用常見的上市公司名稱，價格、分數與標籤都是虛構的。
+import DemoFrame from './DemoFrame.astro';
+import type { Lang } from '../../data/site';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+
+const text = {
+  zh: {
+    frame: 'Purr Stock Assistant（依設計文件線框圖示意）',
+    nav: { dash: 'Dashboard', watch: 'Watchlist' },
+    note: '依設計文件的線框圖排版；尚未串接真實資料。',
+    hotBoard: 'Hot Board', filters: ['今日熱門', '5日持續熱門', '回落中', '再轉強', '高風險'],
+    queue: 'Pullback Opportunity Queue', qCols: ['Symbol', '狀態', '回落幅度', '支撐距離', '事件支撐', '再啟動分數'],
+    pick: '點一檔股票查看個股頁的四張卡', back: '← 返回 Dashboard',
+    cards: { life: 'Momentum Lifecycle', pb: 'Pullback State', cat: 'Catalyst Timeline', next: 'What To Watch Next' },
+    fromHigh: '自高點回落 {p}%', keep: '守住 MA20 / 平台未破', broke: '跌破 MA20，觀察平台支撐', high: '高檔延續，尚未回落',
+    catalysts: ['月營收公告', '法說會', '題材延續', '注意/處置狀態'], catState: ['已公告', '下週', '延續中', '無'],
+    watchNext: '站回短期均線、量能放大至 20 日均量 1.8 倍、留意下次營收公告',
+    wCols: ['代號', '名稱', '收盤', '漲跌幅', 'Hotness', 'Pullback 狀態', 'Re-entry Readiness'],
+    hot: 'Hot', ready: 'Ready', pullback: '回落', highRun: '高檔延續',
+    states: { reclaim: 'Reclaim Setup', healthy: 'Healthy PB', breakout: 'Breakout Run', deep: 'Deep PB', risk: 'High Risk' },
+    events: { call: '法說/題材', rev: '營收', theme: '題材', none: '—' },
+    names: ['輝達', '台積電', '台達電', '特斯拉', '蘋果', '亞馬遜'],
+  },
+  en: {
+    frame: 'Purr Stock Assistant (mock-up from the design document)',
+    nav: { dash: 'Dashboard', watch: 'Watchlist' },
+    note: 'Laid out from the wireframes in the design document; not connected to real data yet.',
+    hotBoard: 'Hot Board', filters: ['Hot today', 'Hot for 5 days', 'Pulling back', 'Turning up again', 'High risk'],
+    queue: 'Pullback Opportunity Queue', qCols: ['Symbol', 'State', 'Pullback', 'To support', 'Catalyst', 'Re-entry score'],
+    pick: 'Click a stock to see the four stock-page cards', back: '← Back to Dashboard',
+    cards: { life: 'Momentum Lifecycle', pb: 'Pullback State', cat: 'Catalyst Timeline', next: 'What To Watch Next' },
+    fromHigh: '{p}% below the high', keep: 'Holding MA20 / base intact', broke: 'Below MA20, watching the base', high: 'Still extending, no pullback yet',
+    catalysts: ['Monthly revenue', 'Earnings call', 'Theme momentum', 'Watch/disposition status'], catState: ['Published', 'Next week', 'Ongoing', 'None'],
+    watchNext: 'Close back above the short-term average, volume at 1.8× the 20-day average, next revenue release',
+    wCols: ['Code', 'Name', 'Close', 'Change', 'Hotness', 'Pullback state', 'Re-entry readiness'],
+    hot: 'Hot', ready: 'Ready', pullback: 'down', highRun: 'still extending',
+    states: { reclaim: 'Reclaim Setup', healthy: 'Healthy PB', breakout: 'Breakout Run', deep: 'Deep PB', risk: 'High Risk' },
+    events: { call: 'Call/theme', rev: 'Revenue', theme: 'Theme', none: '—' },
+    names: ['NVIDIA', 'TSMC', 'Delta Electronics', 'Tesla', 'Apple', 'Amazon'],
+  },
+}[lang];
+---
+<DemoFrame name="purr" title={text.frame} lang={lang} t={text} bare>
+  <div class="pu">
+    <header class="pu-top">
+      <strong>Purr Stock Assistant</strong>
+      <nav><button type="button" data-view="dash" aria-pressed="true">{text.nav.dash}</button><button type="button" data-view="watch" aria-pressed="false">{text.nav.watch}</button></nav>
+    </header>
+    <p class="pu-note">{text.note}</p>
+    <div class="pu-body">
+      <section data-v="dash">
+        <div class="pu-card">
+          <h3>{text.hotBoard}</h3>
+          <div class="pu-filters">{text.filters.map((f, i) => <button type="button" data-f={i} aria-pressed={i === 0 ? 'true' : 'false'}>[{f}]</button>)}</div>
+          <div class="pu-rows" data-q="hot"></div>
+        </div>
+        <div class="pu-card">
+          <h3>{text.queue}</h3>
+          <div class="pu-scroll"><table><thead><tr>{text.qCols.map((c) => <th>{c}</th>)}</tr></thead><tbody data-q="queue"></tbody></table></div>
+        </div>
+        <p class="pu-hint">{text.pick}</p>
+      </section>
+      <section data-v="stock" hidden>
+        <button type="button" class="pu-back" data-q="back">{text.back}</button>
+        <h3 data-q="stockTitle"></h3>
+        <div class="pu-cards">
+          <div class="pu-card"><h4>{text.cards.life}</h4><p class="pu-big" data-q="life"></p><p data-q="lifeScore"></p></div>
+          <div class="pu-card"><h4>{text.cards.pb}</h4><p class="pu-big" data-q="pb"></p><p data-q="pbNote"></p></div>
+          <div class="pu-card pu-wide"><h4>{text.cards.cat}</h4><div class="pu-timeline" data-q="cat"></div></div>
+          <div class="pu-card pu-wide"><h4>{text.cards.next}</h4><p data-q="next"></p></div>
+        </div>
+      </section>
+      <section data-v="watch" hidden>
+        <div class="pu-card"><div class="pu-scroll"><table><thead><tr>{text.wCols.map((c) => <th>{c}</th>)}</tr></thead><tbody data-q="watch"></tbody></table></div></div>
+      </section>
+    </div>
+  </div>
+</DemoFrame>
+
+<style is:global>
+  .pu { container: pu / inline-size; background: #f8fafc; color: #0f172a; font-family: Inter, "Segoe UI", "Noto Sans TC", sans-serif; font-size: 14px; line-height: 1.5; }
+  .pu * { box-sizing: border-box; }
+  .pu button { font: inherit; cursor: pointer; }
+  .pu h3, .pu h4, .pu p { margin: 0; }
+  .pu-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 18px; background: #0f172a; color: #f8fafc; }
+  .pu-top nav { display: flex; gap: 4px; }
+  .pu-top nav button { border: 1px solid #334155; background: transparent; color: #cbd5e1; padding: 4px 12px; border-radius: 6px; }
+  .pu-top nav button[aria-pressed="true"] { background: #1e293b; color: #fff; border-color: #64748b; }
+  .pu-note { padding: 8px 18px; background: #fffbeb; color: #92400e; font-size: 12px; border-bottom: 1px solid #fde68a; }
+  .pu-body { padding: 16px 18px 20px; }
+  .pu-body section { display: grid; gap: 14px; }
+  .pu-body section[hidden] { display: none; }
+  .pu-card { background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; padding: 14px 16px; min-width: 0; }
+  .pu-body .pu-card h3, .pu-card h4 { font-size: 14px; font-weight: 700; margin-bottom: 10px; font-family: Consolas, "Cascadia Mono", monospace; }
+  .pu-filters { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 10px; border-bottom: 1px solid #e2e8f0; }
+  .pu-filters button { border: 0; background: transparent; color: #475569; padding: 2px 4px; border-radius: 4px; }
+  .pu-filters button[aria-pressed="true"] { background: #e0e7ff; color: #3730a3; font-weight: 700; }
+  .pu-rows { display: grid; }
+  .pu-row { display: grid; grid-template-columns: minmax(130px, 1.4fr) 0.8fr 1.2fr 1fr 0.8fr; gap: 8px; align-items: center; padding: 8px 4px; border: 0; border-bottom: 1px solid #f1f5f9; background: transparent; text-align: left; color: inherit; }
+  .pu-row:hover, .pu-scroll tr[data-s]:hover td { background: #f1f5f9; }
+  .pu-row span:first-child { font-weight: 700; }
+  .pu-empty { padding: 12px 4px; color: #64748b; }
+  .pu-scroll { overflow-x: auto; }
+  .pu table { width: 100%; border-collapse: collapse; min-width: 560px; }
+  .pu th { text-align: left; font-size: 12px; color: #64748b; font-weight: 600; padding: 6px 8px; border-bottom: 1px solid #e2e8f0; }
+  .pu td { padding: 8px; border-bottom: 1px solid #f1f5f9; }
+  .pu tr[data-s] { cursor: pointer; }
+  .pu tr[data-s]:focus-visible { outline-offset: -3px; }
+  .pu-tag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; background: #e2e8f0; }
+  .pu-tag.reclaim { background: #dcfce7; color: #166534; } .pu-tag.healthy { background: #dbeafe; color: #1e40af; } .pu-tag.breakout { background: #fae8ff; color: #86198f; }
+  .pu-tag.deep { background: #fef3c7; color: #92400e; } .pu-tag.risk { background: #fee2e2; color: #991b1b; }
+  .pu .up { color: #dc2626; } .pu .down { color: #16a34a; }
+  .pu-hint { color: #64748b; font-size: 12px; }
+  .pu-back { justify-self: start; border: 0; background: transparent; color: #3730a3; padding: 0; }
+  .pu-body h3 { font-size: 18px; }
+  .pu-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .pu-wide { grid-column: 1 / -1; }
+  .pu-big { font-size: 18px; font-weight: 700; }
+  .pu-timeline { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .pu-timeline div { border-left: 3px solid #6366f1; padding: 4px 8px; background: #f8fafc; }
+  .pu-timeline small { display: block; color: #64748b; }
+  @container pu (max-width: 620px) {
+    .pu-row { grid-template-columns: 1fr 1fr; }
+    .pu-cards, .pu-timeline { grid-template-columns: 1fr; }
+  }
+</style>
+
+<script>
+  import { demoRoot, $, $$, esc, fill, rowKeys } from './util';
+
+  const d = demoRoot<any>('purr');
+  if (d) {
+    const { el, t, lang } = d;
+    const q = <E extends Element = HTMLElement>(k: string) => $<E>(el, `[data-q="${k}"]`);
+    // 欄位照線框圖：熱度、狀態、回落幅度、支撐距離、事件支撐、再啟動分數。
+    // 公司名稱與代號是真的，價格、漲跌、分數與狀態全部是虛構的。
+    type S = { code: string; name: string; hot: number; state: string; pb: number | null; support: string; event: string; ready: number; close: number; chg: number; groups: number[] };
+    const N = t.names as string[];
+    const stocks: S[] = [
+      { code: 'NVDA', name: N[0], hot: 91, state: 'reclaim', pb: 4.8, support: 'MA20 +0.8%', event: 'call', ready: 83, close: 912, chg: 1.6, groups: [0, 1, 3] },
+      { code: '2330', name: N[1], hot: 88, state: 'healthy', pb: 6.1, support: 'MA20 +1.2%', event: 'call', ready: 77, close: 2405, chg: -0.8, groups: [0, 1, 2] },
+      { code: '2308', name: N[2], hot: 84, state: 'breakout', pb: null, support: '—', event: 'theme', ready: 69, close: 618, chg: 3.2, groups: [0, 1] },
+      { code: 'TSLA', name: N[3], hot: 79, state: 'reclaim', pb: 8.4, support: '平台 +0.5%', event: 'rev', ready: 74, close: 304, chg: 2.1, groups: [1, 2, 3] },
+      { code: 'AAPL', name: N[4], hot: 72, state: 'deep', pb: 13.5, support: 'MA60 -2.0%', event: 'none', ready: 41, close: 156, chg: -2.7, groups: [2, 4] },
+      { code: 'AMZN', name: N[5], hot: 86, state: 'risk', pb: 2.1, support: '—', event: 'theme', ready: 35, close: 88.4, chg: 9.9, groups: [0, 4] },
+    ];
+    const tag = (s: string) => `<span class="pu-tag ${s}">${esc(t.states[s])}</span>`;
+    const pbText = (s: S) => (s.pb === null ? t.highRun : `${t.pullback} ${s.pb}%`);
+    let filter = 0;
+    const drawHot = () => {
+      const rows = stocks.filter((s) => s.groups.includes(filter));
+      q('hot').innerHTML = rows.length ? rows.map((s) => `<button type="button" class="pu-row" data-s="${s.code}"><span>${s.code} ${esc(s.name)}</span><span>${t.hot} ${s.hot}</span><span>${tag(s.state)}</span><span>${esc(pbText(s))}</span><span>${t.ready} ${s.ready}</span></button>`).join('') : '<p class="pu-empty">—</p>';
+    };
+    q('queue').innerHTML = stocks.filter((s) => s.pb !== null && s.ready >= 60).sort((a, b) => b.ready - a.ready).map((s) => `<tr data-s="${s.code}" tabindex="0"><td>${s.code}</td><td>${tag(s.state)}</td><td>-${s.pb}%</td><td>${esc(lang === 'en' ? s.support.replace('平台', 'Base') : s.support)}</td><td>${esc(t.events[s.event])}</td><td>${s.ready}</td></tr>`).join('');
+    q('watch').innerHTML = stocks.map((s) => `<tr data-s="${s.code}" tabindex="0"><td>${s.code}</td><td>${esc(s.name)}</td><td>${s.close}</td><td class="${s.chg >= 0 ? 'up' : 'down'}">${s.chg > 0 ? '+' : ''}${s.chg}%</td><td>${s.hot}</td><td>${tag(s.state)}</td><td>${s.ready}</td></tr>`).join('');
+
+    const show = (v: string) => $$(el, '[data-v]').forEach((s) => (s.hidden = s.dataset.v !== v));
+    let opener: HTMLElement | null = null;
+    const open = (code: string) => {
+      const s = stocks.find((x) => x.code === code)!;
+      q('stockTitle').textContent = `${s.code} ${s.name}`;
+      q('life').textContent = t.states[s.state];
+      q('lifeScore').textContent = `Hotness ${s.hot} / Ready ${s.ready}`;
+      q('pb').textContent = s.pb === null ? t.high : fill(t.fromHigh, { p: s.pb });
+      q('pbNote').textContent = s.state === 'deep' ? t.broke : s.pb === null ? '' : t.keep;
+      q('cat').innerHTML = (t.catalysts as string[]).map((c, i) => `<div>${esc(c)}<small>${esc(t.catState[s.event === 'none' && i < 3 ? 3 : i === 3 ? 3 : i])}</small></div>`).join('');
+      // 不給具體價位：旁邊是真實公司代號，價位容易被讀成買進訊號。
+      q('next').textContent = t.watchNext;
+      show('stock');
+      // 原本聚焦的列或按鈕已隱藏：把焦點移到「返回」，鍵盤使用者不會掉回頁首。
+      q('back').focus({ preventScroll: true });
+    };
+    el.addEventListener('click', (e) => {
+      const hit = (e.target as HTMLElement).closest<HTMLElement>('[data-s]');
+      if (hit) { opener = hit; open(hit.dataset.s!); }
+    });
+    rowKeys(q('queue'));
+    rowKeys(q('watch'));
+    // 返回時焦點回到剛才打開的那一列（或熱門榜按鈕）
+    q('back').addEventListener('click', () => { show('dash'); if (opener && !opener.closest('[hidden]')) opener.focus({ preventScroll: true }); });
+    $$<HTMLButtonElement>(el, '[data-view]').forEach((b) => b.addEventListener('click', () => {
+      $$(el, '[data-view]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      show(b.dataset.view!);
+    }));
+    $$<HTMLButtonElement>(el, '[data-f]').forEach((b) => b.addEventListener('click', () => {
+      filter = Number(b.dataset.f);
+      $$(el, '[data-f]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      drawHot();
+    }));
+    drawHot();
+  }
+</script>

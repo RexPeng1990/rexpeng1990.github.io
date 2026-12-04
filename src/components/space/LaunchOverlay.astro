@@ -1,0 +1,74 @@
+---
+// 進入專案詳細頁的發射轉場：按下「看說明與互動展示」後，首頁維持原樣看得到，
+// 畫面中央出現一張圓形的火箭圖——邊緣最外 30% 霧化淡出、往內是實心白底，看不出圓的輪廓，
+// 火箭點火、整張圖往上發射飛出畫面後才換頁（SpaceMotion 控制時機），接著詳細頁播自己的進場動畫。
+// 平常完全看不到也不擋操作；減少動態效果或已暫停動畫時不出現，直接換頁。
+import type { Lang } from '../../data/site';
+import { ui } from '../../data/site';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+---
+<div class="launch" data-launch-pad data-text={ui.launching[lang]}>
+  <span class="rocket" aria-hidden="true">
+    <span class="ship">
+      <span class="nose"></span>
+      <span class="body"></span>
+      <span class="window"></span>
+      <span class="band"></span>
+      <span class="fin fin-l"></span>
+      <span class="fin fin-r"></span>
+      <span class="flame"></span>
+    </span>
+    <span class="loading">{ui.launching[lang]}</span>
+  </span>
+</div>
+<!-- 讀屏念「載入中」：放在發射轉場外面、一直存在的狀態區，發射時才填入文字，讀屏才會念 -->
+<p class="sr-status" role="status" aria-live="polite" data-launch-status></p>
+
+<style>
+  /* 整層透明，只用來放火箭圖與擋住發射中的點擊；首頁一直看得到 */
+  .launch {
+    position: fixed; inset: 0; z-index: 50; display: grid; place-items: center;
+    visibility: hidden; pointer-events: none; overflow: hidden;
+  }
+  .launch.launching { visibility: visible; pointer-events: auto; }
+  .sr-status { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  /* 火箭圖：白底圓形圖塊，火箭四周留一圈白底，下面寫「載入中…」 */
+  .rocket {
+    position: relative; display: grid; place-content: center; justify-items: center; gap: 0.6rem;
+    width: 18rem; height: 18rem; opacity: 0;
+    /* 白底只留 30% 不透明（70% 透明），後面的首頁透得過來；火箭與文字本身仍是實心 */
+    background: rgba(255, 255, 255, 0.3);
+    /* 圓形：直徑同原本的方塊；邊緣最外 30% 做霧化，從實心一路淡到完全透明，看不出圓的輪廓 */
+    border-radius: 50%;
+    -webkit-mask-image: radial-gradient(circle closest-side, #000 0%, #000 70%, rgba(0, 0, 0, 0.45) 85%, rgba(0, 0, 0, 0) 100%);
+    mask-image: radial-gradient(circle closest-side, #000 0%, #000 70%, rgba(0, 0, 0, 0.45) 85%, rgba(0, 0, 0, 0) 100%);
+  }
+  .ship { position: relative; display: block; width: 48px; height: 174px; }
+  .loading { display: block; font-size: var(--step--1); font-weight: 700; letter-spacing: 0.08em; color: var(--steel); }
+  .ship span { position: absolute; display: block; }
+  .nose { left: 4px; top: 0; width: 40px; height: 40px; border-radius: 40px 40px 0 0; background: var(--ink); }
+  .body { left: 4px; top: 38px; width: 40px; height: 100px; background: #fff; border: 2px solid var(--ink); border-top: 0; }
+  .window { left: 14px; top: 56px; width: 20px; height: 20px; border-radius: 50%; background: #8b8be8; border: 3px solid var(--ink); }
+  .band { left: 4px; top: 100px; width: 40px; height: 6px; background: var(--tag); }
+  .fin { top: 106px; width: 14px; height: 34px; background: var(--nebula); }
+  .fin-l { left: -8px; border-radius: 8px 0 0 2px; }
+  .fin-r { right: -8px; border-radius: 0 8px 2px 0; }
+  .flame {
+    left: 12px; top: 138px; width: 24px; height: 36px; border-radius: 0 0 12px 12px;
+    background: linear-gradient(180deg, var(--tag), #f28c38 60%, rgba(242, 140, 56, 0));
+    transform-origin: top center; opacity: 0;
+  }
+
+  /* 發射順序：火箭圖出現在中央（0–0.3 秒）→ 點火（0.3 秒起）→ 整張圖往上發射飛出畫面（0.55–1.25 秒）；
+     飛出畫面（lift 結束）才換頁 */
+  .launching .rocket {
+    animation: lo-in 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) forwards, lo-lift 0.7s cubic-bezier(0.55, 0, 0.8, 0.4) 0.55s forwards;
+  }
+  .launching .flame { animation: lo-ignite 0.2s ease-out 0.3s forwards, lo-flicker 0.12s linear 0.5s infinite; }
+  @keyframes lo-in { from { opacity: 0; transform: translateY(24px) scale(0.85); } to { opacity: 1; transform: none; } }
+  @keyframes lo-lift { from { opacity: 1; transform: none; } to { opacity: 1; transform: translateY(-110vh); } }
+  @keyframes lo-ignite { to { opacity: 1; } }
+  @keyframes lo-flicker { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(1.35); } }
+</style>
