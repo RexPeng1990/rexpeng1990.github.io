@@ -13,7 +13,8 @@
 只寫查證過的事實、私人 repo 不放連結、不洩漏工作機密、互動展示只用假資料）寫在
 `AGENTS.md` 的 Domain invariants，這裡不重複。
 
-**pstack 試用期間**：開發流程以 `/pstack:poteto-mode` 為準。本檔「任務與模型」「審查、技能與
+**pstack 試用期間**：擁有者用 `/pstack:poteto-mode` 開頭的任務，開發流程以 poteto-mode 為準；
+沒有用這個指令開頭的任務照原流程。本檔「任務與模型」「審查、技能與
 交付」「額度與計費護欄」以及 DEVELOPMENT、AI_COLLABORATION 中被取代的條文，列在
 `docs/PSTACK_TRIAL.md`；沒列到的照舊有效。
 

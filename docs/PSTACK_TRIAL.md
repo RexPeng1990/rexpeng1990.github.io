@@ -13,6 +13,7 @@
 - 模型：每個角色用哪個模型、哪個 effort，以 `~/.claude/rules/pstack-models.md` 為準
   （預算 large，寫程式與判斷用 `opus xhigh`，雜務用 `opus high`，Gemini 席位改成 `inherit-parent`）。
 
+本檔只適用於擁有者用 `/pstack:poteto-mode` 開頭的任務；其他任務照原流程（擁有者 2026-12-05 決定）。
 本檔只列被取代的條文。沒列到的條文照舊有效。
 
 ## 被取代的條文

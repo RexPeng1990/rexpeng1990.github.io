@@ -149,7 +149,8 @@ replaces the owner's own consent to an approval-gated operation.
 - Follow, in order: the user's explicit current request, this safety baseline,
   accepted architecture decisions, executable tests and schemas, then descriptive
   documentation.
-- During the pstack trial, pstack's `poteto-mode` is the workflow authority. The
+- During the pstack trial, pstack's `poteto-mode` is the workflow authority for tasks the
+  owner starts with `/pstack:poteto-mode`; other tasks keep the normal workflow. The
   clauses listed in `docs/PSTACK_TRIAL.md` are replaced as that file says; every clause
   it does not list stays in force.
 - Do not silently resolve a conflict between these sources. Stop and surface the
