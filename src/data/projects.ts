@@ -1,6 +1,3 @@
-// 專案清單。新增專案：在對應分類的 projects 陣列加一筆即可。
-// repo：公開 repo 才填網址，頁面會顯示「看原始碼」；私人 repo 留 undefined，頁面不顯示任何 repo 說明。
-// 注意：工作上的工具請避免寫出客戶名稱或內部機密。
 import type { Lang, T } from './site';
 
 export type Status = 'ongoing' | 'done';
