@@ -63,8 +63,7 @@ const nextP = allProjects[(at + 1) % allProjects.length];
     {group && <p class="section-title kicker">{group[lang]}</p>}
     <div class="title-row">
       <h1 class="title" style={`view-transition-name: p-${project.slug}`}>{projectName(project, lang)}</h1>
-      {/* 狀態只放在詳細頁：還在開發的（status 'running'）顯示「持續更新中」，其他都是「已完成」（擁有者 2026-12-04 決定） */}
-      <span class="tag tag--small">{project.status === 'running' ? ui.statusOngoing[lang] : ui.statusDone[lang]}</span>
+      <span class="tag tag--small">{project.status === 'ongoing' ? ui.statusOngoing[lang] : ui.statusDone[lang]}</span>
     </div>
   </header>
 
