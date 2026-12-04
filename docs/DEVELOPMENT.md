@@ -5,6 +5,7 @@
 
 - 2026-12-03：擁有者決定本專案套用流程起始包（`RexPeng1990/agent-workflow-starter`，commit `26b1bba`）。
 - 2026-12-03：擁有者決定 repo 與其歷史都不得有機敏資料；上線前不改寫舊歷史，改為把現有 repo 改名封存（維持私人），再以最終內容建立只有一個初始提交的新 `rexpeng1990.github.io`（紀錄在改名封存的私人 repo 的 issue #6）。
+- 2026-12-05：擁有者決定試用 pstack 的 `poteto-mode`，試用期間它是流程權威；本文件被取代的條文與原因列在 [PSTACK_TRIAL.md](PSTACK_TRIAL.md)，結果記在 [pstack-trial-log.md](pstack-trial-log.md)。
 
 ## 1. 選擇必要流程
 

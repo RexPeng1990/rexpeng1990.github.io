@@ -13,6 +13,10 @@
 只寫查證過的事實、私人 repo 不放連結、不洩漏工作機密、互動展示只用假資料）寫在
 `AGENTS.md` 的 Domain invariants，這裡不重複。
 
+**pstack 試用期間**：開發流程以 `/pstack:poteto-mode` 為準。本檔「任務與模型」「審查、技能與
+交付」「額度與計費護欄」以及 DEVELOPMENT、AI_COLLABORATION 中被取代的條文，列在
+`docs/PSTACK_TRIAL.md`；沒列到的照舊有效。
+
 ## 任務與模型
 
 - Claude 獨立負責擁有者交付的任務，自己規劃、選擇執行模型與驗收。
