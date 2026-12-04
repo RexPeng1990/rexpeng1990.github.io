@@ -1,3 +1,4 @@
+// 注意：工作上的工具請避免寫出客戶名稱或內部機密。
 import type { Lang, T } from './site';
 
 export type Status = 'ongoing' | 'done';
