@@ -3,7 +3,7 @@ name: pf-to-tickets
 description: Break a plan, spec, or the current conversation into a set of tracer-bullet tickets, each declaring its blocking edges, published to the configured tracker (edges as text in one file per ticket locally, or native blocking links on a real tracker).
 ---
 
-<!-- 正文逐字取自個人技能 ~/.claude/skills/to-tickets/SKILL.md（2026-12-03 複製）。
+<!-- 正文逐字取自個人技能 ~/.claude/skills/to-tickets/SKILL.md（2026-12-05 複製）。
 通用版更新時人工比對；本專案只改檔尾的「本專案裁決」。 -->
 
 # To Tickets
@@ -108,6 +108,8 @@ In either form, avoid specific file paths or code snippets: they go stale fast. 
 
 ## 本專案裁決
 
+- **Issue 慣例已備好**：正文要求先備妥的 issue tracker 與標籤慣例，在本專案就是
+  `docs/agents/issue-tracker.md`；不執行 `/setup-matt-pocock-skills`，也不請擁有者執行。
 - **只用 GitHub**：tracker 是 `RexPeng1990/rexpeng1990.github.io`，依 `docs/agents/issue-tracker.md` 建票並
   設原生 blocking 關係；不寫本地票檔。
 - **只在真的需要時拆票**：多對話／多人要各自認領、驗收或追蹤依賴才拆；單一對話能完成

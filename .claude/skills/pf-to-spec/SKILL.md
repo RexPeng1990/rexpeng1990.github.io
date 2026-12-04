@@ -3,7 +3,7 @@ name: pf-to-spec
 description: "Turn the current conversation into a spec and publish it to the project issue tracker: no interview, just synthesis of what you've already discussed."
 ---
 
-<!-- 正文逐字取自個人技能 ~/.claude/skills/to-spec/SKILL.md（2026-12-03 複製）。
+<!-- 正文逐字取自個人技能 ~/.claude/skills/to-spec/SKILL.md（2026-12-05 複製）。
 通用版更新時人工比對；本專案只改檔尾的「本專案裁決」。 -->
 
 This skill takes the current conversation context and codebase understanding and produces a spec. Do NOT interview the user; just synthesize what you already know.
@@ -86,4 +86,6 @@ Any further notes about the feature.
   驗收範圍、成本或重大風險時才交擁有者裁決。這項裁決覆寫正文的固定確認要求。
 - **篇幅按風險與範圍**：一般變更的 user stories 只列會改變驗收的那些；高風險契約
   （公開頁面上的個人資訊與工作相關描述（可能洩漏機密）、部署設定（`.github/workflows/`、`astro.config.mjs`））補足失敗處置、相容性與回復方法。
+- **Issue 慣例已備好**：正文要求先備妥的 issue tracker 與標籤慣例，在本專案就是
+  `docs/agents/issue-tracker.md`；不執行 `/setup-matt-pocock-skills`，也不請擁有者執行。
 - **`ready-for-agent`** 依 `docs/agents/issue-tracker.md` 的限制；不符合的票不貼。

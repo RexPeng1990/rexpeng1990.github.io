@@ -51,4 +51,8 @@ stage transition. An issue or stage boundary is not an owner approval gate.
 `ready-for-agent` must not be applied to work that needs one of the approvals listed
 in `AGENTS.md` § Autonomy and approval boundary; that section outranks any label.
 
+A new repository does not have these labels. When one from this table is missing,
+create it with `gh label create <label> --description "<meaning>"` before applying it.
+That counts as labelling under `AGENTS.md`, not as a repository settings change.
+
 This repository currently has only the GitHub default labels, so `wontfix` is the only one above that exists. Create a missing label with `gh label create <name>` the first time it is needed.
