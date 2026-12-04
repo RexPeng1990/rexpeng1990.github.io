@@ -5,8 +5,10 @@
 我們應該用他那一套來試試看，可以改寫我們的標準。」
 
 - 版本：`pstack@cursor-plugins` 0.15.51，以 user scope 安裝。
-- 啟動：在 Claude Code 輸入 `/pstack:poteto-mode`。Skill 工具多半會拒絕 pstack 的技能，
-  這時直接讀 plugin 內的 `skills/<名稱>/SKILL.md` 照做。
+- 啟動：由擁有者在 Claude Code 輸入 `/pstack:poteto-mode` 加任務內容。poteto-mode 標了
+  `disable-model-invocation`，agent 不能自己啟動，也不能自行照它的流程做。啟動後，poteto-mode
+  引用的其他 pstack 技能（`architect`、`unslop`、principle 系列等）多半也會被 Skill 工具拒絕，
+  這時 agent 依對照表直接讀 plugin 內的 `skills/<名稱>/SKILL.md` 照做。
 - 名稱對照：pstack 用 Cursor 的工具名，對照表在 plugin 內 `docs/harness/claude-code.md`。
 - 模型：每個角色用哪個模型、哪個 effort，以 `~/.claude/rules/pstack-models.md` 為準
   （預算 large，寫程式與判斷用 `opus xhigh`，雜務用 `opus high`，Gemini 席位改成 `inherit-parent`）。
