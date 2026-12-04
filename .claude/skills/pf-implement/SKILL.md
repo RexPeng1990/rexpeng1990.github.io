@@ -3,7 +3,7 @@ name: pf-implement
 description: "Implement a piece of work based on a spec or set of tickets."
 ---
 
-<!-- 正文逐字取自個人技能 ~/.claude/skills/implement/SKILL.md（2026-12-03 複製）。
+<!-- 正文逐字取自個人技能 ~/.claude/skills/implement/SKILL.md（2026-12-05 複製）。
 通用版更新時人工比對；本專案只改檔尾的「本專案裁決」。 -->
 
 Implement the work described by the user in the spec or tickets.
@@ -23,6 +23,8 @@ Commit your work to the current branch.
 - **接縫先定**：由 agent 選擇並寫出要測的接縫；缺陷修正先取得能辨識錯誤的失敗測試，
   做不到就記錄具體限制與替代驗證。
 - **品質模式**：候選版本跑 `npm run build` 一次；迭代中只跑受影響的檢查。
+- **檢查以本專案實際有的為準**：正文提到的 typecheck、單檔測試與完整測試，本專案沒有的
+  就不執行，也不回報為通過。
 - **風險分級審查**：固定基準是本任務起始 commit，Spec 與 Standards 結果分開記錄與處置；
   審查者數量依 DEVELOPMENT 第 4 節，覆寫正文及通用技能的固定雙代理要求。
 - **持續交付**：完成一票、子代理交回或工作分支整合後，自行接續已接受任務的下一步。
