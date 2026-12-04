@@ -87,7 +87,7 @@ export const groups: { title: T; projects: Project[] }[] = [
           zh: '把原本手動填在 Excel 的工時報表系統化：流程標準化、填錯時由程式擋下，管理員後台的報表匯出還在開發；行政人員可省下約 80% 的勘誤與整理時間。',
           en: 'Moves timesheets that were filled in by hand in Excel into a system with one standard process and entry errors blocked by the program; report export in the admin console is still in development. It saves the admin staff about 80% of their checking and tidying time.',
         },
-        status: 'done',
+        status: 'ongoing',
       },
     ],
   },
@@ -110,7 +110,7 @@ export const groups: { title: T; projects: Project[] }[] = [
           zh: '快速掌握台股每天的市場變化：第一版列出熱門股，之後想加入融資增減、三大法人買賣超等每天要分頭查的資料。',
           en: 'Keeps up with daily changes in the Taiwan stock market. The first version lists hot stocks; next I want to add data I now look up separately each day, such as margin changes and institutional net buying.',
         },
-        status: 'done',
+        status: 'ongoing',
       },
       {
         slug: 'release-sentinel',
