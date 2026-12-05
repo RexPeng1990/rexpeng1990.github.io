@@ -5,7 +5,7 @@
 // 2. 每頁的 id 不重複；頁內錨點連結（href="#…"）與 aria-controls／aria-labelledby 都指得到頁面上的 id。
 // 3. 每頁的 view-transition-name 不重複（重複時瀏覽器會整個略過換頁轉場）。
 // 4. 中英對應頁的連結、按鈕與標題「數量」相同，避免某一種語言漏了新加的介面元素；不比對文字內容。
-// 5. 每頁有「跳到主要內容」且指得到 main。6. 首頁縮圖檔案存在。7. 上一個／下一個專案連結有效。8. 404 頁存在並能回首頁。
+// 5. 每頁有「跳到主要內容」且指得到 main。6. 首頁縮圖檔案存在，且語言和頁面一致。7. 上一個／下一個專案連結有效。8. 404 頁存在並能回首頁。
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 
@@ -104,7 +104,7 @@ for (const [path, html] of byPath) {
   if (!/<main[^>]*\sid="main"/.test(html)) fail(path, '<main> 沒有 id="main"，跳轉連結指不到');
 }
 
-// 6. 首頁每個專案列都有縮圖，而且縮圖檔案存在（縮圖用 scripts/make-thumbs.ps1 產生）
+// 6. 首頁每個專案列都有縮圖、縮圖檔案存在，而且英文首頁用 /thumbs/en/ 的英文畫面（縮圖用 scripts/make-thumbs.ps1 產生）
 for (const [path, html] of byPath) {
   const thumbs = [...html.matchAll(/<img\b[^>]*>/g)].map((m) => m[0]).filter((tag) => /\sclass="[^"]*\bthumb\b/.test(tag));
   for (const tag of thumbs) {
