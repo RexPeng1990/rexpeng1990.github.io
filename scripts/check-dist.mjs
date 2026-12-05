@@ -115,6 +115,14 @@ for (const [path, html] of byPath) {
   if (path === '/' || path === '/en/') {
     const rows = (html.match(/<li class="row"/g) ?? []).length;
     if (thumbs.length !== rows) fail(path, `首頁有 ${rows} 個專案列，但有 ${thumbs.length} 張縮圖`);
+    // 縮圖畫面的語言要和頁面一致：英文首頁用 /thumbs/en/，中文首頁用 /thumbs/ 底下的中文畫面
+    const isEn = path === '/en/';
+    for (const tag of thumbs) {
+      const src = tag.match(/\ssrc="([^"]+)"/)?.[1] ?? '';
+      if (isEn !== src.startsWith('/thumbs/en/')) {
+        fail(path, `縮圖 ${src} 的語言和頁面不符（英文頁要用 /thumbs/en/，中文頁不能用），請執行 scripts/make-thumbs.ps1`);
+      }
+    }
   }
 }
 
