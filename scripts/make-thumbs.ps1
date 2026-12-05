@@ -1,6 +1,7 @@
-﻿# 產生首頁專案列的縮圖 public/thumbs/<slug>.jpg（480×300）。
+﻿# 產生首頁專案列的縮圖（480×300）：中文畫面存成 public/thumbs/<slug>.jpg，
+# 英文畫面存成 public/thumbs/en/<slug>.jpg，讓英文首頁顯示英文的展示畫面。
 # 做法：先建置網站，用 scripts/serve-dist.mjs 暫時把 dist/ 開在本機（不佔用 astro preview），
-# 用 Windows 內建的 Edge 無頭模式以 ?thumb 打開每個專案詳細頁（只顯示展示視窗），
+# 用 Windows 內建的 Edge 無頭模式以 ?thumb 打開每個專案的中英文詳細頁（只顯示展示視窗），
 # 截 1280×800 再縮小存成 JPEG，最後關掉暫時的伺服器。
 # 不用另裝工具。展示內容改版後重跑一次，再 npm run build 讓縮圖進到網站。
 param(
@@ -45,28 +46,35 @@ try {
     }
     if (-not $ready) { throw "暫時的伺服器 http://127.0.0.1:$Port 沒有啟動，請看 $log 與 $log.err（例如連接埠被占用時可改用 -Port）。" }
 
-    $outDir = Join-Path $root 'public\thumbs'
-    New-Item -ItemType Directory -Force $outDir | Out-Null
+    # 每種語言對應的網址前綴與輸出資料夾；中文維持原本的 public/thumbs/
+    $langs = @(
+      @{ Name = 'zh'; UrlPrefix = '';    OutDir = Join-Path $root 'public\thumbs';    Rel = 'public/thumbs' },
+      @{ Name = 'en'; UrlPrefix = '/en'; OutDir = Join-Path $root 'public\thumbs\en'; Rel = 'public/thumbs/en' }
+    )
+    foreach ($l in $langs) { New-Item -ItemType Directory -Force $l.OutDir | Out-Null }
     Add-Type -AssemblyName System.Drawing
     $jpeg = [System.Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object { $_.MimeType -eq 'image/jpeg' }
     $quality = New-Object System.Drawing.Imaging.EncoderParameters 1
     $quality.Param[0] = New-Object System.Drawing.Imaging.EncoderParameter ([System.Drawing.Imaging.Encoder]::Quality), 82L
 
-    foreach ($slug in $slugs) {
-      $shot = Join-Path $ProfileDir "$slug.png"
+    # 每個專案的中、英文頁各截一張
+    $jobs = foreach ($l in $langs) { foreach ($s in $slugs) { @{ Lang = $l; Slug = $s } } }
+    foreach ($job in $jobs) {
+      $l = $job.Lang; $slug = $job.Slug
+      $shot = Join-Path $ProfileDir "$($l.Name)-$slug.png"
       if (Test-Path $shot) { Remove-Item $shot }
       $edgeArgs = @(
         '--headless=new', '--disable-gpu', '--hide-scrollbars', '--force-device-scale-factor=1',
         '--window-size=1280,800', '--virtual-time-budget=6000',
-        "--user-data-dir=`"$ProfileDir`"", "--screenshot=`"$shot`"", "`"http://127.0.0.1:$Port/projects/$slug/?thumb`""
+        "--user-data-dir=`"$ProfileDir`"", "--screenshot=`"$shot`"", "`"http://127.0.0.1:$Port$($l.UrlPrefix)/projects/$slug/?thumb`""
       )
       # Edge 卡住時最多等 60 秒，超過就關掉並停止，不讓腳本一直掛著
       $edgeProc = Start-Process -FilePath $edge -ArgumentList $edgeArgs -PassThru -WindowStyle Hidden
       if (-not $edgeProc.WaitForExit(60000)) {
         & taskkill /PID $edgeProc.Id /T /F | Out-Null
-        throw "Edge 截 $slug 超過 60 秒沒有完成，已關閉。"
+        throw "Edge 截 $($l.Name) $slug 超過 60 秒沒有完成，已關閉。"
       }
-      if (-not (Test-Path $shot)) { throw "Edge 沒有截到 $slug 的畫面。" }
+      if (-not (Test-Path $shot)) { throw "Edge 沒有截到 $($l.Name) $slug 的畫面。" }
 
       $src = [System.Drawing.Image]::FromFile($shot)
       try {
@@ -76,11 +84,11 @@ try {
           $g.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
           $g.DrawImage($src, 0, 0, 480, 300)
         } finally { $g.Dispose() }
-        $out = Join-Path $outDir "$slug.jpg"
+        $out = Join-Path $l.OutDir "$slug.jpg"
         $dst.Save($out, $jpeg, $quality)
         $dst.Dispose()
       } finally { $src.Dispose() }
-      Write-Host "已產生 public/thumbs/$slug.jpg"
+      Write-Host "已產生 $($l.Rel)/$slug.jpg"
     }
   } finally {
     # 關掉暫時的伺服器；已經自己結束的話就不用關

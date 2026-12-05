@@ -16,8 +16,9 @@ const other: Lang = lang === 'zh' ? 'en' : 'zh';
 const detail = (slug: string) => `${lang === 'zh' ? '' : '/en'}/projects/${slug}/`;
 // 入口按鈕的完整名稱帶上專案名，讀屏的連結清單才分得出是哪一個；開頭和看得到的字一樣（WCAG 2.5.3）
 const entryLabel = (name: string) => `${ui.detailCta[lang]}${lang === 'zh' ? '：' : ': '}${name}`;
-// 專案縮圖：scripts/make-thumbs.ps1 從各詳細頁的互動展示截下來；旁邊已有名稱與入口按鈕，縮圖當裝飾用（alt 留空）
-const thumb = (slug: string) => `/thumbs/${slug}.jpg`;
+// 專案縮圖：scripts/make-thumbs.ps1 從各詳細頁的互動展示截下來，中文頁用中文畫面、英文頁用 /thumbs/en/ 的英文畫面；
+// 旁邊已有名稱與入口按鈕，縮圖當裝飾用（alt 留空）
+const thumb = (slug: string) => `/thumbs/${lang === 'zh' ? '' : 'en/'}${slug}.jpg`;
 const count = (many: typeof ui.projectCount, one: typeof ui.projectCount, n: number) =>
   (n === 1 ? one : many)[lang].replace('{n}', String(n));
 // 三類作品依序配上行星、太空站、衛星圖示

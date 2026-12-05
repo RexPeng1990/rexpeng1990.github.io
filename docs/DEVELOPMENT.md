@@ -141,7 +141,7 @@ npm ci && npm run build
 ```
 
 建置後再跑 `npm run check`（`scripts/check-dist.mjs`）檢查產出的頁面：分享預覽標籤、頁內錨點、
-id 與換頁轉場名稱不重複、中英頁介面元素數量一致、跳到主要內容、首頁縮圖、上一個／下一個專案與 404 頁。
+id 與換頁轉場名稱不重複、中英頁介面元素數量一致、跳到主要內容、首頁縮圖（存在且語言相符）、上一個／下一個專案與 404 頁。
 `npm run build` 最後的 `scripts/check-no-third-party.mjs` 會擋下從其他主機載入的資源，它本身的測試是
 `node --test "scripts/*.test.mjs"`。除此之外沒有測試、lint 或型別檢查指令；不得宣稱跑過不存在的檢查。改到互動展示的畫面時，
 用 `scripts/make-thumbs.ps1` 重新產生首頁縮圖，並核對 `src/data/demoTips.ts` 的提示仍然符合畫面。

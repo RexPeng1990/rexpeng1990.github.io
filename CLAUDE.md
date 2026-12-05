@@ -66,7 +66,8 @@
 - `src/pages/index.astro`、`src/pages/en/index.astro`、`src/pages/projects/[slug].astro`、`src/pages/en/projects/[slug].astro` 只負責傳入語言與專案。
 - `src/pages/404.astro`：網址打錯時的頁面，中英並列。
 - `src/data/demoTips.ts`：第一次打開展示時的「可以先試試」提示，只寫畫面上真的有的按鈕；展示改版或按鈕改名時要一起改。
-- `public/thumbs/`：首頁的專案縮圖，用 `scripts/make-thumbs.ps1` 從各詳細頁的展示截圖產生（`scripts/serve-dist.mjs` 是它用的暫時伺服器）；展示畫面改了就重跑。
+- `public/thumbs/`：首頁的專案縮圖，用 `scripts/make-thumbs.ps1` 從各詳細頁的展示截圖產生（`scripts/serve-dist.mjs` 是它用的暫時伺服器）；
+  中文畫面放 `public/thumbs/`，英文畫面放 `public/thumbs/en/`，`npm run check` 會擋下語言不符的縮圖。展示畫面改了就重跑。
 
 ## 互動展示慣例
 
